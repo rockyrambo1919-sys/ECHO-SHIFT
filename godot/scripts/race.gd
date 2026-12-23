@@ -1,0 +1,194 @@
+extends Node3D
+
+const ROAD_LENGTH := 900.0
+const SEGMENT_LENGTH := 30.0
+const ROAD_WIDTH := 18.0
+const CAR_SCENE_SCRIPT := preload("res://scripts/player_car.gd")
+
+var player: CharacterBody3D
+var camera_rig: Node3D
+var speed := 0.0
+var race_distance := 0.0
+var nitro := 100.0
+var nitro_active := false
+var hud: CanvasLayer
+var speed_label: Label
+var distance_label: Label
+var nitro_bar: ProgressBar
+
+func _ready() -> void:
+	_build_world()
+	_build_player()
+	_build_camera()
+	_build_hud()
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+func _build_world() -> void:
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.012, 0.025, 0.09)
+	sky_mat.sky_horizon_color = Color(0.18, 0.08, 0.19)
+	sky_mat.ground_bottom_color = Color(0.012, 0.016, 0.025)
+	sky_mat.ground_horizon_color = Color(0.06, 0.035, 0.09)
+	sky.sky_material = sky_mat
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.28, 0.32, 0.55)
+	environment.ambient_light_energy = 0.7
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment = environment
+	add_child(env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, -28, 0)
+	sun.light_energy = 1.4
+	sun.shadow_enabled = true
+	add_child(sun)
+
+	var road_mat := _material(Color(0.035, 0.043, 0.065), 0.15)
+	var shoulder_mat := _material(Color(0.08, 0.1, 0.15), 0.25)
+	var line_mat := _emission_material(Color(0.1, 0.85, 1.0), 2.2)
+	var ground_mat := _material(Color(0.018, 0.025, 0.05), 0.0)
+	_box("Ground", Vector3(500, 1, ROAD_LENGTH + 300), Vector3(0, -1.2, -ROAD_LENGTH/2), ground_mat)
+	_box("Road", Vector3(ROAD_WIDTH, 0.35, ROAD_LENGTH), Vector3(0, -0.45, -ROAD_LENGTH/2), road_mat)
+	_box("Left shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(-10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
+	_box("Right shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
+	for z in range(0, int(ROAD_LENGTH), 12):
+		_box("Lane marker", Vector3(0.18, 0.04, 5), Vector3(0, -0.255, -float(z)), line_mat)
+		_box("Edge glow L", Vector3(0.12, 0.08, 30), Vector3(-8.8, -0.22, -float(z)), line_mat)
+		_box("Edge glow R", Vector3(0.12, 0.08, 30), Vector3(8.8, -0.22, -float(z)), line_mat)
+		if z % 60 == 0:
+			_build_city_block(float(z))
+
+func _build_city_block(z: float) -> void:
+	for side in [-1.0, 1.0]:
+		var h := randf_range(14.0, 55.0)
+		var w := randf_range(8.0, 19.0)
+		var d := randf_range(12.0, 25.0)
+		var x := side * randf_range(18.0, 36.0)
+		var building_mat := _material(Color(randf_range(0.025,0.07), randf_range(0.035,0.08), randf_range(0.09,0.19)), 0.3)
+		_box("Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
+		var glow := _emission_material([Color(0.0,0.65,1.0),Color(1.0,0.08,0.55),Color(0.55,0.2,1.0)].pick_random(), 1.5)
+		for y in range(2, int(h)-2, 5):
+			_box("Window strip", Vector3(w*0.72,0.22,0.08), Vector3(x,float(y),-z-d/2-0.06), glow)
+
+func _build_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "PlayerCar"
+	player.position = Vector3(0, 0.65, 4)
+	add_child(player)
+	var body_mat := _material(Color(0.015,0.72,0.92), 0.78)
+	var dark_mat := _material(Color(0.012,0.02,0.035), 0.85)
+	var glass_mat := _material(Color(0.025,0.12,0.19), 0.95)
+	_box_at(player, "Main body", Vector3(2.15,0.55,4.4), Vector3(0,0,0), body_mat)
+	_box_at(player, "Cabin", Vector3(1.55,0.65,2.0), Vector3(0,0.52,-0.25), glass_mat)
+	_box_at(player, "Front splitter", Vector3(2.25,0.12,0.42), Vector3(0,-0.2,-2.05), dark_mat)
+	_box_at(player, "Rear diffuser", Vector3(2.0,0.18,0.35), Vector3(0,-0.2,2.05), dark_mat)
+	for side in [-1.0,1.0]:
+		for z in [-1.35,1.35]:
+			var wheel := _box_at(player,"Wheel",Vector3(0.34,0.82,0.82),Vector3(side*1.08,-0.05,z),dark_mat)
+			wheel.rotation.z = PI/2
+	var light_mat := _emission_material(Color(0.0,0.85,1.0), 4.0)
+	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(-0.65,0.08,-2.23),light_mat)
+	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(0.65,0.08,-2.23),light_mat)
+
+func _build_camera() -> void:
+	camera_rig = Node3D.new()
+	add_child(camera_rig)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0,5.2,11.5)
+	camera.rotation_degrees = Vector3(-17,0,0)
+	camera.current = true
+	camera.fov = 78
+	camera_rig.add_child(camera)
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(24,20)
+	panel.custom_minimum_size = Vector2(250,105)
+	hud.add_child(panel)
+	var stack := VBoxContainer.new()
+	panel.add_child(stack)
+	speed_label = Label.new()
+	speed_label.add_theme_font_size_override("font_size",30)
+	speed_label.text = "000 KM/H"
+	stack.add_child(speed_label)
+	distance_label = Label.new()
+	distance_label.text = "SPRINT  /  0.0 KM"
+	stack.add_child(distance_label)
+	nitro_bar = ProgressBar.new()
+	nitro_bar.max_value = 100
+	nitro_bar.value = 100
+	nitro_bar.custom_minimum_size = Vector2(210,18)
+	stack.add_child(nitro_bar)
+	var help := Label.new()
+	help.anchor_left = 0.5
+	help.anchor_top = 1.0
+	help.anchor_right = 0.5
+	help.anchor_bottom = 1.0
+	help.offset_left = -220
+	help.offset_top = -48
+	help.offset_right = 220
+	help.offset_bottom = -12
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.text = "A / D  LENKEN     W  GAS     SPACE  NITRO"
+	hud.add_child(help)
+
+func _physics_process(delta: float) -> void:
+	var steering := Input.get_axis("steer_left","steer_right")
+	var throttle := Input.get_action_strength("accelerate")
+	var braking := Input.get_action_strength("brake")
+	nitro_active = Input.is_action_pressed("nitro") and nitro > 0.5 and speed > 30
+	if nitro_active:
+		nitro = maxf(0.0,nitro-27.0*delta)
+	else:
+		nitro = minf(100.0,nitro+7.0*delta)
+	var target_speed := 0.0
+	if throttle > 0:
+		target_speed = 225.0
+	elif braking > 0:
+		target_speed = 45.0
+	speed = move_toward(speed,target_speed, (95.0 if throttle > 0 else 160.0)*delta)
+	if nitro_active:
+		speed = minf(285.0,speed+105.0*delta)
+	player.position.x = clampf(player.position.x + steering * (4.8 + speed/65.0) * delta,-6.7,6.7)
+	player.position.z = 4
+	player.rotation.z = lerpf(player.rotation.z,-steering*0.12,delta*5.0)
+	race_distance += speed / 3.6 * delta
+	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x*0.3,0,player.global_position.z+0.0),delta*3.0)
+	speed_label.text = "%03d KM/H" % int(speed)
+	distance_label.text = "SPRINT  /  %.2f KM" % (race_distance/1000.0)
+	nitro_bar.value = nitro
+
+func _material(color: Color, metallic: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metallic
+	m.roughness = 0.28
+	return m
+
+func _emission_material(color: Color, energy: float) -> StandardMaterial3D:
+	var m := _material(color,0.25)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	return m
+
+func _box(label: String, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	return _box_at(self,label,size,pos,mat)
+
+func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = mat
+	parent.add_child(node)
+	return node
