@@ -44,6 +44,11 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           java -version
           ls -la "$ANDROID_HOME/platforms/android-34" "$ANDROID_HOME/build-tools/34.0.0"
+          apt-get clean
+          rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /usr/share/doc/* /usr/share/man/*
+          rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images" "$ANDROID_HOME/sources" "$ANDROID_HOME/ndk"
+          rm -rf /root/.cache/*
+          df -h
       - name: Import project
         run: godot --headless --editor --path godot --quit
       - name: Install Android Gradle build template
@@ -52,6 +57,10 @@ jobs:
           unzip -o /tmp/godot-templates/templates/android_source.zip -d godot/android/build
           test -f godot/android/build/AndroidManifest.xml
           test -f godot/android/build/settings.gradle
+          rm -rf /tmp/godot-templates /tmp/godot-templates.tpz
+          apt-get clean
+          rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+          df -h
           printf '4.3.stable\n' > godot/android/.build_version
       - name: Export Android APK
         run: |
