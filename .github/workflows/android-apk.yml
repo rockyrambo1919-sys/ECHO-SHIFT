@@ -40,6 +40,10 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          java -version
+          ls -la "$ANDROID_HOME/platforms/android-34" "$ANDROID_HOME/build-tools/34.0.0"
       - name: Import project
         run: godot --headless --editor --path godot --quit
       - name: Install Android Gradle build template
@@ -51,7 +55,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path godot --export-debug "Android" build/ECHO_SHIFT.apk
+          godot --headless --verbose --path godot --export-debug "Android" build/ECHO_SHIFT.apk 2>&1 | tee /tmp/android-export.log
           test -s build/ECHO_SHIFT.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
