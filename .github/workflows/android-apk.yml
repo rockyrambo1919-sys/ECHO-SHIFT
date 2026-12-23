@@ -54,7 +54,7 @@ jobs:
           test -f godot/android/build/settings.gradle
       - name: Export Android APK
         run: |
-          mkdir -p godot/build
+          mkdir -p build
           godot --headless --verbose --path godot --export-debug "Android" ../build/ECHO_SHIFT.apk 2>&1 | tee /tmp/android-export.log
           test -s build/ECHO_SHIFT.apk
       - name: Upload APK
