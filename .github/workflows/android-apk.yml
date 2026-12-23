@@ -19,6 +19,10 @@ jobs:
         run: |
           apt-get update
           apt-get install -y curl unzip
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
       - name: Install Godot Android export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
@@ -33,7 +37,7 @@ jobs:
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
       - name: Import project
