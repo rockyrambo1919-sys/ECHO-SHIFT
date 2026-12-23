@@ -3,7 +3,6 @@ extends Node3D
 const ROAD_LENGTH := 900.0
 const SEGMENT_LENGTH := 30.0
 const ROAD_WIDTH := 18.0
-const CAR_SCENE_SCRIPT := preload("res://scripts/player_car.gd")
 
 var player: CharacterBody3D
 var camera_rig: Node3D
@@ -126,6 +125,12 @@ func _build_hud() -> void:
 	nitro_bar.value = 100
 	nitro_bar.custom_minimum_size = Vector2(210,18)
 	stack.add_child(nitro_bar)
+	# Native touch controls: press and hold to drive on phones/tablets.
+	_add_touch_button("◀", "steer_left", Vector2(24, -116), Vector2(84, 76), Vector2(0, 1))
+	_add_touch_button("▶", "steer_right", Vector2(118, -116), Vector2(84, 76), Vector2(0, 1))
+	_add_touch_button("BRAKE", "brake", Vector2(-292, -116), Vector2(84, 76), Vector2(1, 1))
+	_add_touch_button("GAS", "accelerate", Vector2(-196, -116), Vector2(84, 76), Vector2(1, 1))
+	_add_touch_button("NITRO", "nitro", Vector2(-100, -116), Vector2(84, 76), Vector2(1, 1))
 	var help := Label.new()
 	help.anchor_left = 0.5
 	help.anchor_top = 1.0
@@ -138,6 +143,25 @@ func _build_hud() -> void:
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.text = "A / D  LENKEN     W  GAS     SPACE  NITRO"
 	hud.add_child(help)
+
+func _add_touch_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, anchor: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.focus_mode = Control.FOCUS_NONE
+	button.anchor_left = anchor.x
+	button.anchor_right = anchor.x
+	button.anchor_top = anchor.y
+	button.anchor_bottom = anchor.y
+	button.offset_left = offset.x
+	button.offset_top = offset.y
+	button.offset_right = offset.x + dimensions.x
+	button.offset_bottom = offset.y + dimensions.y
+	button.add_theme_font_size_override("font_size", 19)
+	button.modulate = Color(0.65, 0.9, 1.0, 0.88)
+	hud.add_child(button)
+	button.button_down.connect(func() -> void: Input.action_press(action))
+	button.button_up.connect(func() -> void: Input.action_release(action))
+	button.tree_exiting.connect(func() -> void: Input.action_release(action))
 
 func _physics_process(delta: float) -> void:
 	var steering := Input.get_axis("steer_left","steer_right")
