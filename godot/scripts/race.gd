@@ -245,7 +245,7 @@ func _physics_process(delta: float) -> void:
 	for i in range(rivals.size()):
 		var rival := rivals[i]
 		# Opponents weave gently and use different pace profiles.
-		var pace := [178.0, 205.0, 190.0][i]
+		var pace: float = [178.0, 205.0, 190.0][i]
 		var weave := sin(race_time * (0.72 + float(i) * 0.13) + float(i) * 2.1) * 1.15
 		rival.position.x = clampf(rival_base_x[i] + weave, -6.0, 6.0)
 		rival.position.z -= (pace / 3.6) * delta
