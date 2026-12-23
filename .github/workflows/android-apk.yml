@@ -45,9 +45,10 @@ jobs:
         run: godot --headless --editor --path godot --quit
       - name: Install Android Gradle build template
         run: |
-          godot --headless --editor --path godot --install-android-build-template --quit
+          mkdir -p godot/android
+          unzip -o /tmp/godot-templates/templates/android_source.zip -d godot/android
+          find godot/android -maxdepth 3 -type f | head -40
           test -d godot/android/build
-          ls -la godot/android/build
       - name: Export Android APK
         run: |
           mkdir -p build
