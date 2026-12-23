@@ -230,11 +230,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		nitro = minf(100.0,nitro+7.0*delta)
 	var target_speed := 0.0
-	if throttle > 0:
-		target_speed = 225.0
-	elif braking > 0:
+	if braking > 0:
 		target_speed = 45.0
-	speed = move_toward(speed,target_speed, (95.0 if throttle > 0 else 160.0)*delta)
+	elif throttle > 0:
+		target_speed = 225.0
+	var acceleration_rate := 160.0 if braking > 0 else 95.0
+	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
 		speed = minf(285.0,speed+105.0*delta)
 	player.position.x = clampf(player.position.x + steering * (4.8 + speed/65.0) * delta,-6.7,6.7)
