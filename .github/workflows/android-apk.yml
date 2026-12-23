@@ -22,8 +22,8 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-          ls -la "$ANDROID_HOME/build-tools/33.0.2" "$ANDROID_HOME/platforms/android-33"
+          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          ls -la "$ANDROID_HOME/build-tools/34.0.0" "$ANDROID_HOME/platforms/android-34"
       - name: Install Godot Android export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
