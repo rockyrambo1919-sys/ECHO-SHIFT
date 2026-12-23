@@ -4,7 +4,7 @@
   "private": true,
   "description": "ECHO SHIFT - Neon Dimension Runner",
   "scripts": {
-    "build": "echo Web game ready",
+    "build": "mkdir -p dist && cp index.html dist/index.html",
     "android:sync": "cap sync android"
   },
   "dependencies": {
