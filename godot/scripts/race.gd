@@ -18,6 +18,8 @@ var nitro_bar: ProgressBar
 var tilt_center := 0.0
 var mobile_controls := false
 var rivals: Array[Node3D] = []
+var rival_base_x: Array[float] = []
+var race_time := 0.0
 var race_finished := false
 var finish_label: Label
 
@@ -107,11 +109,12 @@ func _build_player() -> void:
 
 func _build_rivals() -> void:
 	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
-	var lanes := [-4.0, 3.8, 0.0]
+	var lanes := [-4.2, 0.0, 4.2]
 	for i in range(3):
 		var rival := Node3D.new()
 		rival.name = "Rival_%d" % (i + 1)
-		rival.position = Vector3(lanes[i], 0.65, -65.0 - i * 75.0)
+		rival.position = Vector3(lanes[i], 0.65, -32.0 - i * 24.0)
+		rival_base_x.append(lanes[i])
 		add_child(rival)
 		var paint := _material(colors[i], 0.72)
 		var glass := _material(Color(0.025, 0.08, 0.13), 0.85)
@@ -135,7 +138,7 @@ func _build_camera() -> void:
 	camera.position = Vector3(0,5.2,11.5)
 	camera.rotation_degrees = Vector3(-17,0,0)
 	camera.current = true
-	camera.fov = 78
+	camera.fov = 84
 	camera_rig.add_child(camera)
 
 func _build_hud() -> void:
@@ -212,6 +215,7 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 func _physics_process(delta: float) -> void:
 	if race_finished:
 		return
+	race_time += delta
 	var steering := Input.get_axis("steer_left","steer_right")
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
@@ -239,9 +243,17 @@ func _physics_process(delta: float) -> void:
 	race_distance += speed / 3.6 * delta
 	for i in range(rivals.size()):
 		var rival := rivals[i]
-		rival.position.z -= (155.0 + float(i) * 9.0) / 3.6 * delta
-		if rival.position.z < player.position.z - 55.0:
-			rival.position.z = player.position.z + 180.0 + float(i) * 35.0
+		# Opponents weave gently and use different pace profiles.
+		var pace := [178.0, 205.0, 190.0][i]
+		var weave := sin(race_time * (0.72 + float(i) * 0.13) + float(i) * 2.1) * 1.15
+		rival.position.x = clampf(rival_base_x[i] + weave, -6.0, 6.0)
+		rival.position.z -= (pace / 3.6) * delta
+		# Recycle opponents after they have fallen well behind the player.
+		if rival.position.z > player.position.z + 48.0:
+			rival.position.z = player.position.z - 210.0 - float(i) * 28.0
+		# Nudge an opponent away when the player draws alongside it.
+		if absf(rival.position.z - player.position.z) < 4.0 and absf(rival.position.x - player.position.x) < 2.5:
+			rival.position.x = clampf(rival.position.x + (1.0 if rival.position.x >= player.position.x else -1.0) * 2.8 * delta, -6.2, 6.2)
 	if player.position.z <= FINISH_Z:
 		race_finished = true
 		speed = 0.0
