@@ -1,10 +1,10 @@
 {
   "name": "echo-shift",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "ECHO SHIFT - Neon Dimension Runner",
+  "description": "ECHO SHIFT - WebGL 3D Arcade Racing",
   "scripts": {
-    "build": "mkdir -p dist && cp index.html dist/index.html",
+    "build": "mkdir -p dist && cp racer.html dist/index.html",
     "android:sync": "cap sync android"
   },
   "dependencies": {
