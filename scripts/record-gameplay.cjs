@@ -45,10 +45,11 @@ const server = http.createServer((req, res) => {
   }
   await page.waitForTimeout(1000);
   const video = page.video();
+  if (!video) throw new Error('No gameplay recording was created');
+  await page.close();
+  await video.saveAs('artifacts/ECHO-SHIFT-gameplay.webm');
   await context.close();
   await browser.close();
   server.close();
-  if (!video) throw new Error('No gameplay recording was created');
-  await video.saveAs('artifacts/ECHO-SHIFT-gameplay.webm');
   console.log('Created artifacts/ECHO-SHIFT-gameplay.webm');
 })().catch(err => { console.error(err); server.close(); process.exit(1); });
