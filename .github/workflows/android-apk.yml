@@ -15,6 +15,10 @@ jobs:
       image: barichello/godot-ci:4.3
     steps:
       - uses: actions/checkout@v4
+      - name: Install download tools
+        run: |
+          apt-get update
+          apt-get install -y curl unzip
       - name: Install Godot Android export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
