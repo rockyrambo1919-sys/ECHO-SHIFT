@@ -38,15 +38,9 @@ func _ready() -> void:
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.012, 0.025, 0.09)
-	sky_mat.sky_horizon_color = Color(0.18, 0.08, 0.19)
-	sky_mat.ground_bottom_color = Color(0.012, 0.016, 0.025)
-	sky_mat.ground_horizon_color = Color(0.06, 0.035, 0.09)
-	sky.sky_material = sky_mat
-	environment.sky = sky
+	# Use a solid background on mobile for maximum renderer compatibility.
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.018, 0.025, 0.075)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.28, 0.32, 0.55)
 	environment.ambient_light_energy = 0.7
