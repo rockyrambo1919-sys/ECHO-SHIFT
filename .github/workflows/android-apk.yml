@@ -30,8 +30,6 @@ jobs:
           curl -L --fail -o /tmp/godot-templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           unzip -o /tmp/godot-templates.tpz -d /tmp/godot-templates
           cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
-      - name: Install Android Gradle build template
-        run: godot --headless --editor --path godot --install-android-build-template --quit
       - name: Configure Android SDK and Java
         run: |
           JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
@@ -45,6 +43,11 @@ jobs:
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
       - name: Import project
         run: godot --headless --editor --path godot --quit
+      - name: Install Android Gradle build template
+        run: |
+          godot --headless --editor --path godot --install-android-build-template --quit
+          test -d godot/android/build
+          ls -la godot/android/build
       - name: Export Android APK
         run: |
           mkdir -p build
