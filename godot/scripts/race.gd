@@ -14,8 +14,13 @@ var hud: CanvasLayer
 var speed_label: Label
 var distance_label: Label
 var nitro_bar: ProgressBar
+var tilt_center := 0.0
+var mobile_controls := false
 
 func _ready() -> void:
+	mobile_controls = OS.has_feature("mobile")
+	if mobile_controls:
+		tilt_center = Input.get_accelerometer().x
 	_build_world()
 	_build_player()
 	_build_camera()
@@ -141,7 +146,7 @@ func _build_hud() -> void:
 	help.offset_right = 220
 	help.offset_bottom = -12
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.text = "A / D  LENKEN     W  GAS     SPACE  NITRO"
+	help.text = "HANDY NEIGEN = LENKEN   •   GAS AUTOMATISCH"
 	hud.add_child(help)
 
 func _add_touch_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, anchor: Vector2) -> void:
@@ -167,6 +172,11 @@ func _physics_process(delta: float) -> void:
 	var steering := Input.get_axis("steer_left","steer_right")
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
+	if mobile_controls:
+		# Android: steer by tilting the phone; acceleration is automatic.
+		var tilt := Input.get_accelerometer().x - tilt_center
+		steering = clampf(tilt * 1.8, -1.0, 1.0)
+		throttle = 1.0
 	nitro_active = Input.is_action_pressed("nitro") and nitro > 0.5 and speed > 30
 	if nitro_active:
 		nitro = maxf(0.0,nitro-27.0*delta)
