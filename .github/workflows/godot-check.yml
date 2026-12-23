@@ -1,0 +1,24 @@
+name: Godot project check
+
+on:
+  push:
+    branches: [godot-3d-engine]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-check.yml"
+  pull_request:
+    branches: [godot-3d-engine]
+    paths:
+      - "godot/**"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and validate project
+        run: godot --headless --editor --path godot --quit
+      - name: Run main scene headlessly
+        run: timeout 20s godot --headless --path godot --quit-after 5
