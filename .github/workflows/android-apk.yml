@@ -47,8 +47,8 @@ jobs:
         run: |
           mkdir -p godot/android
           unzip -o /tmp/godot-templates/templates/android_source.zip -d godot/android
-          find godot/android -maxdepth 3 -type f | head -40
-          test -d godot/android/build
+          test -f godot/android/AndroidManifest.xml
+          test -f godot/android/settings.gradle
       - name: Export Android APK
         run: |
           mkdir -p build
