@@ -3,6 +3,7 @@ extends Node3D
 const ROAD_LENGTH := 900.0
 const SEGMENT_LENGTH := 30.0
 const ROAD_WIDTH := 18.0
+const FINISH_Z := -820.0
 
 var player: CharacterBody3D
 var camera_rig: Node3D
@@ -16,6 +17,9 @@ var distance_label: Label
 var nitro_bar: ProgressBar
 var tilt_center := 0.0
 var mobile_controls := false
+var rivals: Array[Node3D] = []
+var race_finished := false
+var finish_label: Label
 
 func _ready() -> void:
 	mobile_controls = OS.has_feature("mobile")
@@ -23,6 +27,8 @@ func _ready() -> void:
 		tilt_center = Input.get_accelerometer().x
 	_build_world()
 	_build_player()
+	_build_rivals()
+	_build_finish_gate()
 	_build_camera()
 	_build_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -99,6 +105,29 @@ func _build_player() -> void:
 	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(-0.65,0.08,-2.23),light_mat)
 	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(0.65,0.08,-2.23),light_mat)
 
+func _build_rivals() -> void:
+	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
+	var lanes := [-4.0, 3.8, 0.0]
+	for i in range(3):
+		var rival := Node3D.new()
+		rival.name = "Rival_%d" % (i + 1)
+		rival.position = Vector3(lanes[i], 0.65, -65.0 - i * 75.0)
+		add_child(rival)
+		var paint := _material(colors[i], 0.72)
+		var glass := _material(Color(0.025, 0.08, 0.13), 0.85)
+		_box_at(rival, "Body", Vector3(2.0, 0.55, 4.1), Vector3.ZERO, paint)
+		_box_at(rival, "Cabin", Vector3(1.45, 0.58, 1.8), Vector3(0, 0.48, -0.2), glass)
+		for side in [-1.0, 1.0]:
+			for wz in [-1.25, 1.25]:
+				_box_at(rival, "Wheel", Vector3(0.3, 0.72, 0.72), Vector3(side * 1.02, -0.06, wz), glass)
+		rivals.append(rival)
+
+func _build_finish_gate() -> void:
+	var gate_mat := _emission_material(Color(0.0, 0.9, 1.0), 3.0)
+	_box("Finish arch top", Vector3(ROAD_WIDTH, 0.65, 0.8), Vector3(0, 8.0, FINISH_Z), gate_mat)
+	_box("Finish post L", Vector3(0.7, 8.0, 0.8), Vector3(-8.2, 4.0, FINISH_Z), gate_mat)
+	_box("Finish post R", Vector3(0.7, 8.0, 0.8), Vector3(8.2, 4.0, FINISH_Z), gate_mat)
+
 func _build_camera() -> void:
 	camera_rig = Node3D.new()
 	add_child(camera_rig)
@@ -148,6 +177,18 @@ func _build_hud() -> void:
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.text = "HANDY NEIGEN = LENKEN   •   GAS AUTOMATISCH"
 	hud.add_child(help)
+	finish_label = Label.new()
+	finish_label.anchor_left = 0.5
+	finish_label.anchor_right = 0.5
+	finish_label.anchor_top = 0.38
+	finish_label.anchor_bottom = 0.62
+	finish_label.offset_left = -260
+	finish_label.offset_right = 260
+	finish_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	finish_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	finish_label.add_theme_font_size_override("font_size", 42)
+	finish_label.text = ""
+	hud.add_child(finish_label)
 
 func _add_touch_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, anchor: Vector2) -> void:
 	var button := Button.new()
@@ -169,6 +210,8 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.tree_exiting.connect(func() -> void: Input.action_release(action))
 
 func _physics_process(delta: float) -> void:
+	if race_finished:
+		return
 	var steering := Input.get_axis("steer_left","steer_right")
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
@@ -191,12 +234,22 @@ func _physics_process(delta: float) -> void:
 	if nitro_active:
 		speed = minf(285.0,speed+105.0*delta)
 	player.position.x = clampf(player.position.x + steering * (4.8 + speed/65.0) * delta,-6.7,6.7)
-	player.position.z = 4
+	player.position.z -= speed / 3.6 * delta
 	player.rotation.z = lerpf(player.rotation.z,-steering*0.12,delta*5.0)
 	race_distance += speed / 3.6 * delta
-	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x*0.3,0,player.global_position.z+0.0),delta*3.0)
+	for i in range(rivals.size()):
+		var rival := rivals[i]
+		rival.position.z -= (155.0 + float(i) * 9.0) / 3.6 * delta
+		if rival.position.z < player.position.z - 55.0:
+			rival.position.z = player.position.z + 180.0 + float(i) * 35.0
+	if player.position.z <= FINISH_Z:
+		race_finished = true
+		speed = 0.0
+		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET"
+		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
+	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x*0.3,0,player.global_position.z+11.5),delta*3.0)
 	speed_label.text = "%03d KM/H" % int(speed)
-	distance_label.text = "SPRINT  /  %.2f KM" % (race_distance/1000.0)
+	distance_label.text = "ZIEL  /  %.0f%%" % clampf(race_distance / absf(FINISH_Z) * 100.0, 0.0, 100.0)
 	nitro_bar.value = nitro
 
 func _material(color: Color, metallic: float) -> StandardMaterial3D:
