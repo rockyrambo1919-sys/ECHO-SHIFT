@@ -1,0 +1,31 @@
+name: ECHO SHIFT Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [godot-3d-engine]
+    paths:
+      - "godot/**"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project
+        run: godot --headless --editor --path godot --quit
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path godot --export-debug "Android" build/ECHO_SHIFT.apk
+          test -s build/ECHO_SHIFT.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-SHIFT-Android-APK
+          path: build/ECHO_SHIFT.apk
+          if-no-files-found: error
+          retention-days: 14
