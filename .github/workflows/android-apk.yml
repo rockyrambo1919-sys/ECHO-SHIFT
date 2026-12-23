@@ -52,7 +52,7 @@ jobs:
           unzip -o /tmp/godot-templates/templates/android_source.zip -d godot/android/build
           test -f godot/android/build/AndroidManifest.xml
           test -f godot/android/build/settings.gradle
-          printf '4.3.stable.official\n' > godot/android/.build_version
+          printf '4.3.stable\n' > godot/android/.build_version
       - name: Export Android APK
         run: |
           mkdir -p build
