@@ -124,6 +124,7 @@ jobs:
           disable-animations: true
           script: |
             adb install build/ECHO_SHIFT.apk
+            adb logcat -c
             adb shell monkey -p com.echoshift.racing 1
             sleep 30
             adb logcat -d -t 6000 > /tmp/echo-shift-logcat.txt
