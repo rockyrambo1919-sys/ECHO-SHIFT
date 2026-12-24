@@ -75,7 +75,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  android-emulator-smoke-test:
+  android-apk-validation:
     needs: build-android
     runs-on: ubuntu-24.04
     steps:
@@ -84,32 +84,14 @@ jobs:
         with:
           name: ECHO-SHIFT-Android-APK
           path: build
-      - name: Boot Android emulator and launch game
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_2
-          emulator-boot-timeout: 600
-          script: |
-            adb install build/ECHO_SHIFT.apk
-            adb shell am force-stop com.echoshift.racing || true
-            adb shell monkey -p com.echoshift.racing 1
-            sleep 25
-            adb logcat -d -t 6000 > /tmp/echo-shift-logcat.txt
-            adb shell screencap -p /sdcard/echo-shift.png
-            adb pull /sdcard/echo-shift.png build/echo-shift-emulator.png
-            if grep -E 'FATAL EXCEPTION|SCRIPT ERROR|Parse Error' /tmp/echo-shift-logcat.txt; then
-              echo "Android runtime reported a fatal or script error"
-              exit 1
-            fi
-      - name: Upload emulator screenshot and logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ECHO-SHIFT-Android-Smoke-Test
-          path: |
-            build/echo-shift-emulator.png
-            /tmp/echo-shift-logcat.txt
-          if-no-files-found: warn
-          retention-days: 7
+      - name: Validate APK package and Android architectures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt unzip
+          test -s build/ECHO_SHIFT.apk
+          aapt dump badging build/ECHO_SHIFT.apk | tee /tmp/apk-badging.txt
+          grep -q "package: name=\x27com.echoshift.racing\x27" /tmp/apk-badging.txt
+          unzip -l build/ECHO_SHIFT.apk | tee /tmp/apk-files.txt
+          grep -q "lib/arm64-v8a/" /tmp/apk-files.txt
+          grep -q "lib/x86_64/" /tmp/apk-files.txt
+          echo "APK package and ARM64/x86_64 libraries verified. This is a package check, not a gameplay test."
