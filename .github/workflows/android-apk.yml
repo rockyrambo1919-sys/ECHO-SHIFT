@@ -90,7 +90,7 @@ jobs:
           sudo apt-get install -y aapt unzip
           test -s build/ECHO_SHIFT.apk
           aapt dump badging build/ECHO_SHIFT.apk | tee /tmp/apk-badging.txt
-          grep -q "package: name=\x27com.echoshift.racing\x27" /tmp/apk-badging.txt
+          grep -Fq "package: name='com.echoshift.racing'" /tmp/apk-badging.txt
           unzip -l build/ECHO_SHIFT.apk | tee /tmp/apk-files.txt
           grep -q "lib/arm64-v8a/" /tmp/apk-files.txt
           grep -q "lib/x86_64/" /tmp/apk-files.txt
