@@ -116,19 +116,20 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
-          cores: 2
+          cores: 4
           emulator-boot-timeout: 1200
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096
           disable-animations: true
           script: |
             adb install build/ECHO_SHIFT.apk
             adb logcat -c || true
             adb shell monkey -p com.echoshift.racing 1
-            sleep 30
+            sleep 45
             adb logcat -d -s AndroidRuntime:E libc:F DEBUG:E > /tmp/echo-shift-logcat.txt
             python3 -c 'import re,sys; s=open("/tmp/echo-shift-logcat.txt",errors="replace").read(); bad=re.search(r"FATAL EXCEPTION|Fatal signal",s); print("Android crash detected" if bad else "No Android crash signature found"); sys.exit(1 if bad else 0)'
             adb shell pidof com.echoshift.racing
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" || true
             mkdir -p artifacts
             adb shell screencap -p /sdcard/echo-shift.png
             adb pull /sdcard/echo-shift.png artifacts/echo-shift-emulator.png
