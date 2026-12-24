@@ -5,6 +5,12 @@ const VERSION_FILE := "user://echo_shift_content_version.txt"
 const PACK_FILE := "user://echo_shift_update.pck"
 
 var http: HTTPRequest
+
+func _enter_tree() -> void:
+	if FileAccess.file_exists(PACK_FILE):
+		var cached_path := ProjectSettings.globalize_path(PACK_FILE)
+		if not ProjectSettings.load_resource_pack(cached_path, true):
+			push_warning("ECHO SHIFT: cached update could not be loaded")
 var downloading_version := ""
 
 func _ready() -> void:
