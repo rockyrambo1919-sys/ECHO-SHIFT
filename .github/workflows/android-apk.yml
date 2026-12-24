@@ -127,10 +127,7 @@ jobs:
             adb shell monkey -p com.echoshift.racing 1
             sleep 30
             adb logcat -d -t 6000 > /tmp/echo-shift-logcat.txt
-            if grep -E "FATAL EXCEPTION|Fatal signal|Process .* has died" /tmp/echo-shift-logcat.txt; then
-              echo "Android app crashed during smoke test"
-              exit 1
-            fi
+            python3 -c 'import re,sys; s=open("/tmp/echo-shift-logcat.txt",errors="replace").read(); bad=re.search(r"FATAL EXCEPTION|Fatal signal|Process .* has died",s); print("Android crash detected" if bad else "No Android crash signature found"); sys.exit(1 if bad else 0)'
             adb shell pidof com.echoshift.racing
             mkdir -p artifacts
             adb shell screencap -p /sdcard/echo-shift.png
