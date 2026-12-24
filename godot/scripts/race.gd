@@ -68,6 +68,17 @@ func _build_world() -> void:
 		_box("Edge glow R", Vector3(0.12, 0.08, 30), Vector3(8.8, -0.22, -float(z)), line_mat)
 		if z % 60 == 0:
 			_build_city_block(float(z))
+		if z % 120 == 0:
+			_build_streetlights(float(z))
+
+func _build_streetlights(z: float) -> void:
+	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
+	var lamp_mat := _emission_material(Color(0.12, 0.78, 1.0), 3.2)
+	for side in [-1.0, 1.0]:
+		var x := side * 11.8
+		_box("Streetlight pole", Vector3(0.22, 8.5, 0.22), Vector3(x, 3.0, -z), pole_mat)
+		_box("Streetlight arm", Vector3(2.2, 0.18, 0.18), Vector3(x - side * 0.9, 7.1, -z), pole_mat)
+		_box("Neon streetlight", Vector3(1.25, 0.16, 0.48), Vector3(x - side * 1.65, 7.0, -z), lamp_mat)
 
 func _build_city_block(z: float) -> void:
 	for side in [-1.0, 1.0]:
@@ -100,6 +111,15 @@ func _build_player() -> void:
 	var light_mat := _emission_material(Color(0.0,0.85,1.0), 4.0)
 	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(-0.65,0.08,-2.23),light_mat)
 	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(0.65,0.08,-2.23),light_mat)
+	var rear_mat := _emission_material(Color(1.0, 0.025, 0.06), 3.5)
+	_box_at(player,"Rear lightbar",Vector3(1.45,0.12,0.08),Vector3(0,0.12,2.23),rear_mat)
+	_box_at(player,"Rear spoiler",Vector3(2.05,0.12,0.48),Vector3(0,0.82,1.72),dark_mat)
+	_box_at(player,"Spoiler support L",Vector3(0.1,0.42,0.12),Vector3(-0.72,0.62,1.72),dark_mat)
+	_box_at(player,"Spoiler support R",Vector3(0.1,0.42,0.12),Vector3(0.72,0.62,1.72),dark_mat)
+	_box_at(player,"Left side skirt",Vector3(0.12,0.18,2.5),Vector3(-1.08,-0.2,0),dark_mat)
+	_box_at(player,"Right side skirt",Vector3(0.12,0.18,2.5),Vector3(1.08,-0.2,0),dark_mat)
+	var accent_mat := _emission_material(Color(0.0,0.72,1.0), 1.8)
+	_box_at(player,"Hood accent",Vector3(0.08,0.035,1.25),Vector3(0,0.29,-1.05),accent_mat)
 
 func _build_rivals() -> void:
 	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
@@ -157,11 +177,15 @@ func _build_hud() -> void:
 	nitro_bar.custom_minimum_size = Vector2(210,18)
 	stack.add_child(nitro_bar)
 	# Native touch controls: press and hold to drive on phones/tablets.
-	_add_touch_button("◀", "steer_left", Vector2(24, -116), Vector2(84, 76), Vector2(0, 1))
-	_add_touch_button("▶", "steer_right", Vector2(118, -116), Vector2(84, 76), Vector2(0, 1))
-	_add_touch_button("BRAKE", "brake", Vector2(-292, -116), Vector2(84, 76), Vector2(1, 1))
-	_add_touch_button("GAS", "accelerate", Vector2(-196, -116), Vector2(84, 76), Vector2(1, 1))
-	_add_touch_button("NITRO", "nitro", Vector2(-100, -116), Vector2(84, 76), Vector2(1, 1))
+	if mobile_controls:
+		_add_touch_button("BRAKE", "brake", Vector2(-196, -116), Vector2(84, 76), Vector2(1, 1))
+		_add_touch_button("NITRO", "nitro", Vector2(-100, -116), Vector2(84, 76), Vector2(1, 1))
+	else:
+		_add_touch_button("◀", "steer_left", Vector2(24, -116), Vector2(84, 76), Vector2(0, 1))
+		_add_touch_button("▶", "steer_right", Vector2(118, -116), Vector2(84, 76), Vector2(0, 1))
+		_add_touch_button("BRAKE", "brake", Vector2(-292, -116), Vector2(84, 76), Vector2(1, 1))
+		_add_touch_button("GAS", "accelerate", Vector2(-196, -116), Vector2(84, 76), Vector2(1, 1))
+		_add_touch_button("NITRO", "nitro", Vector2(-100, -116), Vector2(84, 76), Vector2(1, 1))
 	var help := Label.new()
 	help.anchor_left = 0.5
 	help.anchor_top = 1.0
