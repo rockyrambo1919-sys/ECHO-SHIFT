@@ -108,11 +108,15 @@ jobs:
           path: build
       - name: Boot Android emulator, launch game and capture screen
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           arch: x86_64
+          cores: 4
+          emulator-boot-timeout: 900
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: |
             adb install build/ECHO_SHIFT.apk
