@@ -83,7 +83,7 @@ func _build_streetlights(z: float) -> void:
 	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
 	var lamp_mat := _emission_material(Color(0.12, 0.78, 1.0), 3.2)
 	for side in [-1.0, 1.0]:
-		var x := side * 11.8
+		var x: float = float(side) * 11.8
 		_box("Streetlight pole", Vector3(0.22, 8.5, 0.22), Vector3(x, 3.0, -z), pole_mat)
 		_box("Streetlight arm", Vector3(2.2, 0.18, 0.18), Vector3(x - side * 0.9, 7.1, -z), pole_mat)
 		_box("Neon streetlight", Vector3(1.25, 0.16, 0.48), Vector3(x - side * 1.65, 7.0, -z), lamp_mat)
