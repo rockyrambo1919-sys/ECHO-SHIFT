@@ -7,6 +7,7 @@ const FINISH_Z := -820.0
 
 var player: CharacterBody3D
 var camera_rig: Node3D
+var race_camera: Camera3D
 var speed := 0.0
 var race_distance := 0.0
 var nitro := 100.0
@@ -153,12 +154,12 @@ func _build_finish_gate() -> void:
 func _build_camera() -> void:
 	camera_rig = Node3D.new()
 	add_child(camera_rig)
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 5.2, 11.5)
-	camera.fov = 84
-	camera_rig.add_child(camera)
-	camera.look_at(Vector3(0, 0, -30), Vector3.UP)
-	camera.make_current()
+	race_camera = Camera3D.new()
+	race_camera.position = Vector3(0, 6.0, 14.0)
+	race_camera.fov = 84
+	camera_rig.add_child(race_camera)
+	race_camera.make_current()
+	race_camera.look_at(Vector3(0, 0.5, -30), Vector3.UP)
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -366,7 +367,8 @@ func _physics_process(delta: float) -> void:
 		speed = 0.0
 		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET"
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
-	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x*0.3,0,player.global_position.z+11.5),delta*3.0)
+	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x * 0.3, 0.0, player.global_position.z), delta * 3.0)
+	race_camera.look_at(player.global_position + Vector3(0, 0.5, -30), Vector3.UP)
 	speed_label.text = "%03d KM/H" % int(speed)
 	distance_label.text = "ZIEL  /  %.0f%%" % clampf(race_distance / absf(FINISH_Z) * 100.0, 0.0, 100.0)
 	nitro_bar.value = nitro
