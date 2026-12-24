@@ -260,9 +260,6 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 
 
 func _setup_updater() -> void:
-	var cached_pack := "user://echo_shift_update.pck"
-	if FileAccess.file_exists(cached_pack):
-		ProjectSettings.load_resource_pack(ProjectSettings.globalize_path(cached_pack), true)
 	update_request = HTTPRequest.new()
 	update_request.timeout = 25.0
 	add_child(update_request)
