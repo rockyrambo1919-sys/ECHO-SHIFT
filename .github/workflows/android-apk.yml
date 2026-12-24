@@ -77,7 +77,7 @@ jobs:
 
   android-emulator-smoke-test:
     needs: build-android
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Download APK
         uses: actions/download-artifact@v4
@@ -90,6 +90,7 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 600
           script: |
             adb install build/ECHO_SHIFT.apk
             adb shell am force-stop com.echoshift.racing || true
