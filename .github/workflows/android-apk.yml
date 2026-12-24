@@ -133,7 +133,7 @@ jobs:
             mkdir -p artifacts
             adb shell screencap -p /sdcard/echo-shift.png
             adb pull /sdcard/echo-shift.png artifacts/echo-shift-emulator.png
-            python3 -c 'from PIL import Image, ImageStat; image=Image.open("artifacts/echo-shift-emulator.png").convert("RGB"); stat=ImageStat.Stat(image); print("Screenshot:", image.size, "mean RGB:", stat.mean, "stddev RGB:", stat.stddev); raise SystemExit("Screenshot appears black or nearly uniform") if max(stat.stddev)<4 or sum(stat.mean)<12 else None'
+            python3 -c 'from PIL import Image, ImageStat; image=Image.open("artifacts/echo-shift-emulator.png").convert("RGB"); stat=ImageStat.Stat(image); print("Screenshot:", image.size, "mean RGB:", stat.mean, "stddev RGB:", stat.stddev); if max(stat.stddev)<4 or sum(stat.mean)<12: raise SystemExit("Screenshot appears black or nearly uniform")'
       - name: Upload emulator screenshot
         if: always()
         uses: actions/upload-artifact@v4
