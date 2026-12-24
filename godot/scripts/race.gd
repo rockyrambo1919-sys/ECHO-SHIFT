@@ -57,7 +57,7 @@ func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -28, 0)
 	sun.light_energy = 1.4
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	add_child(sun)
 
 	var road_mat := _material(Color(0.035, 0.043, 0.065), 0.15)
@@ -73,9 +73,9 @@ func _build_world() -> void:
 	_box("Center lane markers", Vector3(0.18, 0.04, ROAD_LENGTH - 24.0), Vector3(0, -0.255, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow L", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(-8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow R", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
-	for z in range(0, int(ROAD_LENGTH), 120):
+	for z in range(0, int(ROAD_LENGTH), 240):
 		_build_city_block(float(z))
-		if z % 240 == 0:
+		if z % 480 == 0:
 			_build_streetlights(float(z))
 
 func _build_streetlights(z: float) -> void:
