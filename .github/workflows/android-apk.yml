@@ -124,8 +124,8 @@ jobs:
           disable-animations: true
           script: |
             adb install build/ECHO_SHIFT.apk
-            ACTIVITY=$(aapt dump badging build/ECHO_SHIFT.apk | sed -n "s/.*launchable-activity: name='\\([^']*\\)'.*/\\1/p")
-            test -n "$ACTIVITY"
+            ACTIVITY=com.godot.game.GodotApp
+            aapt dump badging build/ECHO_SHIFT.apk | grep -F "launchable-activity: name='$ACTIVITY'"
             adb shell am start -n "com.echoshift.racing/$ACTIVITY"
             sleep 30
             adb logcat -d -t 6000 > /tmp/echo-shift-logcat.txt
