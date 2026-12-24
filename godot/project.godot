@@ -1,5 +1,8 @@
 config_version=5
 
+[autoload]
+UpdateBootstrap="*res://scripts/update_bootstrap.gd"
+
 [application]
 config/name="ECHO SHIFT"
 run/main_scene="res://scenes/race.tscn"
