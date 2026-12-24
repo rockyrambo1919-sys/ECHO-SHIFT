@@ -25,7 +25,7 @@ var race_finished := false
 var finish_label: Label
 var update_status: Label
 var update_request: HTTPRequest
-const APP_VERSION := "1.0.0"
+const APP_VERSION := "1.0.1"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
 func _ready() -> void:
