@@ -16,6 +16,7 @@ var downloading_version := ""
 func _ready() -> void:
 	http = HTTPRequest.new()
 	http.timeout = 45.0
+	http.body_size_limit = 0
 	add_child(http)
 	http.request_completed.connect(_on_request_completed)
 	var error := http.request(RELEASES_API, PackedStringArray(["Accept: application/vnd.github+json", "User-Agent: ECHO-SHIFT-Android"]))
