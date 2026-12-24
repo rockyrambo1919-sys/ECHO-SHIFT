@@ -1,0 +1,34 @@
+name: ECHO SHIFT Content Updates
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [godot-3d-engine]
+    paths:
+      - "godot/**"
+      - ".github/workflows/content-update.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-content-pack:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project resources
+        run: godot --headless --editor --path godot --quit
+      - name: Export content pack
+        run: |
+          mkdir -p build
+          godot --headless --path godot --export-pack "Android" ../build/ECHO_SHIFT.pck
+          test -s build/ECHO_SHIFT.pck
+      - name: Publish downloadable content pack
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: content-${{ github.run_number }}
+          name: ECHO SHIFT Content ${{ github.run_number }}
+          make_latest: true
+          files: build/ECHO_SHIFT.pck
