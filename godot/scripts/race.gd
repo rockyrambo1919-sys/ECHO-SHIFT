@@ -154,11 +154,11 @@ func _build_camera() -> void:
 	camera_rig = Node3D.new()
 	add_child(camera_rig)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0,5.2,11.5)
-	camera.rotation_degrees = Vector3(-17,0,0)
-	camera.current = true
+	camera.position = Vector3(0, 5.2, 11.5)
 	camera.fov = 84
 	camera_rig.add_child(camera)
+	camera.look_at(Vector3(0, 0, -30), Vector3.UP)
+	camera.make_current()
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
