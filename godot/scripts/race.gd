@@ -25,7 +25,7 @@ var race_finished := false
 var finish_label: Label
 var update_status: Label
 var update_request: HTTPRequest
-const APP_VERSION := "1.0.1"
+const APP_VERSION := "1.0.6"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
 func _ready() -> void:
@@ -260,6 +260,9 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 
 
 func _setup_updater() -> void:
+	var cached_pack := "user://echo_shift_update.pck"
+	if FileAccess.file_exists(cached_pack):
+		ProjectSettings.load_resource_pack(ProjectSettings.globalize_path(cached_pack), true)
 	update_request = HTTPRequest.new()
 	update_request.timeout = 25.0
 	add_child(update_request)
