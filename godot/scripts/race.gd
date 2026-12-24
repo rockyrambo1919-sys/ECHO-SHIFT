@@ -22,6 +22,9 @@ var rival_base_x: Array[float] = []
 var race_time := 0.0
 var race_finished := false
 var finish_label: Label
+var update_status: Label
+var update_request: HTTPRequest
+const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
 func _ready() -> void:
 	mobile_controls = OS.has_feature("mobile")
@@ -33,6 +36,7 @@ func _ready() -> void:
 	_build_finish_gate()
 	_build_camera()
 	_build_hud()
+	_setup_updater()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _build_world() -> void:
@@ -210,6 +214,28 @@ func _build_hud() -> void:
 	finish_label.add_theme_font_size_override("font_size", 42)
 	finish_label.text = ""
 	hud.add_child(finish_label)
+	var update_button := Button.new()
+	update_button.text = "UPDATE PRÜFEN"
+	update_button.position = Vector2(-190, 22)
+	update_button.anchor_left = 1.0
+	update_button.anchor_right = 1.0
+	update_button.offset_left = -190
+	update_button.offset_right = -24
+	update_button.offset_top = 22
+	update_button.offset_bottom = 68
+	update_button.pressed.connect(_check_for_update)
+	hud.add_child(update_button)
+	update_status = Label.new()
+	update_status.position = Vector2(-260, 74)
+	update_status.anchor_left = 1.0
+	update_status.anchor_right = 1.0
+	update_status.offset_left = -260
+	update_status.offset_right = -24
+	update_status.offset_top = 74
+	update_status.offset_bottom = 108
+	update_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	update_status.text = "Version 1.0"
+	hud.add_child(update_status)
 
 func _add_touch_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, anchor: Vector2) -> void:
 	var button := Button.new()
@@ -229,6 +255,55 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.button_down.connect(func() -> void: Input.action_press(action))
 	button.button_up.connect(func() -> void: Input.action_release(action))
 	button.tree_exiting.connect(func() -> void: Input.action_release(action))
+
+
+func _setup_updater() -> void:
+	update_request = HTTPRequest.new()
+	update_request.timeout = 25.0
+	add_child(update_request)
+	update_request.request_completed.connect(_on_update_request_completed)
+
+func _check_for_update() -> void:
+	if update_request == null:
+		return
+	update_status.text = "Suche nach Updates ..."
+	var error := update_request.request(UPDATE_MANIFEST_URL, ["Cache-Control: no-cache"])
+	if error != OK:
+		update_status.text = "Update-Prüfung nicht möglich"
+
+func _on_update_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		update_status.text = "Update-Server nicht erreichbar"
+		return
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("version") or not parsed.has("pack_url"):
+		update_status.text = "Update-Information ungültig"
+		return
+	var remote_version := str(parsed["version"])
+	if remote_version == "1.0":
+		update_status.text = "Du hast die aktuelle Version"
+		return
+	update_status.text = "Lade Spielinhalte " + remote_version + " ..."
+	var download := HTTPRequest.new()
+	download.timeout = 120.0
+	download.download_file = "user://echo_shift_update.pck"
+	add_child(download)
+	download.request_completed.connect(func(download_result: int, code: int, _h: PackedStringArray, _data: PackedByteArray) -> void:
+		if download_result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			update_status.text = "Download fehlgeschlagen"
+			download.queue_free()
+			return
+		var pack_path := ProjectSettings.globalize_path("user://echo_shift_update.pck")
+		if ProjectSettings.load_resource_pack(pack_path, true):
+			update_status.text = "Spielinhalte aktualisiert – Neustart empfohlen"
+		else:
+			update_status.text = "Update-Datei konnte nicht geladen werden"
+		download.queue_free()
+	)
+	var download_error := download.request(str(parsed["pack_url"]))
+	if download_error != OK:
+		update_status.text = "Download konnte nicht gestartet werden"
+		download.queue_free()
 
 func _physics_process(delta: float) -> void:
 	if race_finished:
