@@ -186,6 +186,9 @@ func _build_hud() -> void:
 	stack.add_child(nitro_bar)
 	# Native touch controls: press and hold to drive on phones/tablets.
 	if mobile_controls:
+		# Keep steering available even on phones without a reliable accelerometer.
+		_add_touch_button("◀", "steer_left", Vector2(24, -116), Vector2(84, 76), Vector2(0, 1))
+		_add_touch_button("▶", "steer_right", Vector2(118, -116), Vector2(84, 76), Vector2(0, 1))
 		_add_touch_button("BRAKE", "brake", Vector2(-196, -116), Vector2(84, 76), Vector2(1, 1))
 		_add_touch_button("NITRO", "nitro", Vector2(-100, -116), Vector2(84, 76), Vector2(1, 1))
 	else:
@@ -204,7 +207,7 @@ func _build_hud() -> void:
 	help.offset_right = 220
 	help.offset_bottom = -12
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.text = "HANDY NEIGEN = LENKEN   •   GAS AUTOMATISCH"
+	help.text = "LENKEN MIT TASTEN ODER NEIGEN   •   GAS AUTOMATISCH"
 	hud.add_child(help)
 	finish_label = Label.new()
 	finish_label.anchor_left = 0.5
