@@ -101,6 +101,10 @@ jobs:
     needs: android-apk-validation
     runs-on: ubuntu-24.04
     steps:
+      - name: Install Android APK inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt python3-pil
       - name: Download APK
         uses: actions/download-artifact@v4
         with:
