@@ -51,6 +51,15 @@ jobs:
           df -h
       - name: Import project
         run: godot --headless --editor --path godot --quit
+      - name: Run main scene startup test
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --verbose --path godot --quit-after 120 2>&1 | tee /tmp/startup-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script|ERROR: Cannot open" /tmp/startup-test.log; then
+            echo "Godot startup test found a scene or script error."
+            exit 1
+          fi
       - name: Install Android Gradle build template
         run: |
           mkdir -p godot/android/build
