@@ -25,6 +25,7 @@ var race_finished := false
 var finish_label: Label
 var update_status: Label
 var update_request: HTTPRequest
+var restart_button: Button
 const APP_VERSION := "1.0.6"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
@@ -217,6 +218,20 @@ func _build_hud() -> void:
 	finish_label.add_theme_font_size_override("font_size", 42)
 	finish_label.text = ""
 	hud.add_child(finish_label)
+	restart_button = Button.new()
+	restart_button.text = "NOCHMAL FAHREN"
+	restart_button.anchor_left = 0.5
+	restart_button.anchor_right = 0.5
+	restart_button.anchor_top = 0.62
+	restart_button.anchor_bottom = 0.62
+	restart_button.offset_left = -125
+	restart_button.offset_right = 125
+	restart_button.offset_top = 12
+	restart_button.offset_bottom = 68
+	restart_button.add_theme_font_size_override("font_size", 22)
+	restart_button.visible = false
+	restart_button.pressed.connect(_restart_race)
+	hud.add_child(restart_button)
 	var update_button := Button.new()
 	update_button.text = "UPDATE PRÜFEN"
 	update_button.position = Vector2(-190, 22)
@@ -368,6 +383,7 @@ func _physics_process(delta: float) -> void:
 		speed = 0.0
 		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET"
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
+		restart_button.visible = true
 	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x * 0.3, 0.0, player.global_position.z), delta * 3.0)
 	race_camera.look_at(player.global_position + Vector3(0, 0.5, -30), Vector3.UP)
 	speed_label.text = "%03d KM/H" % int(speed)
@@ -401,3 +417,17 @@ func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Materi
 	node.material_override = mat
 	parent.add_child(node)
 	return node
+
+func _restart_race() -> void:
+	race_finished = false
+	race_time = 0.0
+	speed = 0.0
+	race_distance = 0.0
+	nitro = 100.0
+	nitro_active = false
+	player.position = Vector3(0, 0.65, 4)
+	player.rotation = Vector3.ZERO
+	for i in range(rivals.size()):
+		rivals[i].position = Vector3(rival_base_x[i], 0.65, -32.0 - i * 24.0)
+	finish_label.text = ""
+	restart_button.visible = false
