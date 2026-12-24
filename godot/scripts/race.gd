@@ -24,6 +24,7 @@ var race_finished := false
 var finish_label: Label
 var update_status: Label
 var update_request: HTTPRequest
+const APP_VERSION := "1.0.0"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
 func _ready() -> void:
@@ -234,7 +235,7 @@ func _build_hud() -> void:
 	update_status.offset_top = 74
 	update_status.offset_bottom = 108
 	update_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	update_status.text = "Version 1.0"
+	update_status.text = "Version " + APP_VERSION
 	hud.add_child(update_status)
 
 func _add_touch_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, anchor: Vector2) -> void:
@@ -280,7 +281,7 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 		update_status.text = "Update-Information ungültig"
 		return
 	var remote_version := str(parsed["version"])
-	if remote_version == "1.0":
+	if not _is_newer_version(remote_version, APP_VERSION):
 		update_status.text = "Du hast die aktuelle Version"
 		return
 	update_status.text = "Lade Spielinhalte " + remote_version + " ..."
@@ -304,6 +305,18 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 	if download_error != OK:
 		update_status.text = "Download konnte nicht gestartet werden"
 		download.queue_free()
+
+func _is_newer_version(remote: String, local: String) -> bool:
+	var remote_parts := remote.split(".")
+	var local_parts := local.split(".")
+	for i in range(maxi(remote_parts.size(), local_parts.size())):
+		var remote_part := int(remote_parts[i]) if i < remote_parts.size() else 0
+		var local_part := int(local_parts[i]) if i < local_parts.size() else 0
+		if remote_part > local_part:
+			return true
+		if remote_part < local_part:
+			return false
+	return false
 
 func _physics_process(delta: float) -> void:
 	if race_finished:
