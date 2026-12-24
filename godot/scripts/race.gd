@@ -68,13 +68,14 @@ func _build_world() -> void:
 	_box("Road", Vector3(ROAD_WIDTH, 0.35, ROAD_LENGTH), Vector3(0, -0.45, -ROAD_LENGTH/2), road_mat)
 	_box("Left shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(-10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
 	_box("Right shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
-	for z in range(0, int(ROAD_LENGTH), 12):
-		_box("Lane marker", Vector3(0.18, 0.04, 5), Vector3(0, -0.255, -float(z)), line_mat)
-		_box("Edge glow L", Vector3(0.12, 0.08, 30), Vector3(-8.8, -0.22, -float(z)), line_mat)
-		_box("Edge glow R", Vector3(0.12, 0.08, 30), Vector3(8.8, -0.22, -float(z)), line_mat)
-		if z % 60 == 0:
-			_build_city_block(float(z))
-		if z % 120 == 0:
+	# Keep the Android scene lightweight: continuous edge rails and fewer
+	# decorative nodes avoid hundreds of separate draw calls during startup.
+	_box("Center lane markers", Vector3(0.18, 0.04, ROAD_LENGTH - 24.0), Vector3(0, -0.255, -ROAD_LENGTH / 2.0), line_mat)
+	_box("Edge glow L", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(-8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
+	_box("Edge glow R", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
+	for z in range(0, int(ROAD_LENGTH), 120):
+		_build_city_block(float(z))
+		if z % 240 == 0:
 			_build_streetlights(float(z))
 
 func _build_streetlights(z: float) -> void:
@@ -95,8 +96,8 @@ func _build_city_block(z: float) -> void:
 		var building_mat := _material(Color(randf_range(0.025,0.07), randf_range(0.035,0.08), randf_range(0.09,0.19)), 0.3)
 		_box("Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
 		var glow := _emission_material([Color(0.0,0.65,1.0),Color(1.0,0.08,0.55),Color(0.55,0.2,1.0)].pick_random(), 1.5)
-		for y in range(2, int(h)-2, 5):
-			_box("Window strip", Vector3(w*0.72,0.22,0.08), Vector3(x,float(y),-z-d/2-0.06), glow)
+		# One large illuminated facade panel instead of dozens of tiny meshes.
+		_box("Neon facade", Vector3(w * 0.62, h * 0.68, 0.08), Vector3(x, h * 0.52, -z - d / 2.0 - 0.06), glow)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
