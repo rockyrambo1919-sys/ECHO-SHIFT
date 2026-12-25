@@ -33,6 +33,8 @@ jobs:
           name: ECHO SHIFT Content ${{ github.run_number }}
           make_latest: false
           files: build/ECHO_SHIFT.pck
+      - name: Install manifest tools
+        run: apt-get update && apt-get install -y jq
       - name: Update live content manifest
         shell: bash
         env:
