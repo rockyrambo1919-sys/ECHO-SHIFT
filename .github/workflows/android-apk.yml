@@ -8,6 +8,9 @@ on:
       - "godot/**"
       - ".github/workflows/android-apk.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -45,7 +48,7 @@ jobs:
           java -version
           ls -la "$ANDROID_HOME/platforms/android-34" "$ANDROID_HOME/build-tools/34.0.0"
           apt-get clean
-          rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /usr/share/doc/* /usr/share/man/*
+          rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /usr/share/doc/* /usr/share/man/* 
           rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images" "$ANDROID_HOME/sources" "$ANDROID_HOME/ndk"
           rm -rf /root/.cache/*
           df -h
@@ -76,6 +79,12 @@ jobs:
           mkdir -p build
           godot --headless --verbose --path godot --export-debug "Android" ../build/ECHO_SHIFT.apk 2>&1 | tee /tmp/android-export.log
           test -s build/ECHO_SHIFT.apk
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-build-${{ github.run_number }}"
+          gh release create "$TAG" build/ECHO_SHIFT.apk --repo "${{ github.repository }}" --title "ECHO SHIFT Android APK" --notes "Automatisch erstellter Android-Build. APK direkt herunterladen."
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
