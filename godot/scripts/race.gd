@@ -42,7 +42,7 @@ const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
 const CAR_ACCELERATION := [95.0, 88.0, 112.0]
 const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
 const CAR_STEERING := [1.0, 0.88, 1.15]
-const APP_VERSION := "1.0.8"
+const APP_VERSION := "1.0.9"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
@@ -309,7 +309,7 @@ func _build_hud() -> void:
 	update_status.offset_top = 74
 	update_status.offset_bottom = 108
 	update_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	update_status.text = "Version " + APP_VERSION
+	update_status.text = "Version " + _get_installed_version()
 	hud.add_child(update_status)
 
 func _add_touch_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, anchor: Vector2) -> void:
@@ -331,6 +331,15 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.button_up.connect(func() -> void: Input.action_release(action))
 	button.tree_exiting.connect(func() -> void: Input.action_release(action))
 
+
+func _get_installed_version() -> String:
+	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
+		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
+		if version_file != null:
+			var saved_version := version_file.get_as_text().strip_edges()
+				if not saved_version.is_empty() and _is_newer_version(saved_version, APP_VERSION):
+					return saved_version
+	return APP_VERSION
 
 func _setup_updater() -> void:
 	update_request = HTTPRequest.new()
