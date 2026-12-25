@@ -5,6 +5,7 @@ const SEGMENT_LENGTH := 30.0
 const ROAD_WIDTH := 18.0
 const FINISH_Z := -820.0
 const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
+const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
 
 var player: CharacterBody3D
 var camera_rig: Node3D
@@ -54,6 +55,7 @@ func _ready() -> void:
 	if mobile_controls:
 		tilt_center = Input.get_accelerometer().x
 	_load_best_time()
+	_load_selected_car()
 	_build_world()
 	_build_player()
 	_build_rivals()
@@ -63,6 +65,19 @@ func _ready() -> void:
 	_build_hud()
 	_setup_updater()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+func _load_selected_car() -> void:
+	if not FileAccess.file_exists(SELECTED_CAR_FILE):
+		return
+	var file := FileAccess.open(SELECTED_CAR_FILE, FileAccess.READ)
+	if file != null:
+		selected_car = clampi(file.get_as_text().strip_edges().to_int(), 0, CAR_NAMES.size() - 1)
+
+func _save_selected_car() -> void:
+	var file := FileAccess.open(SELECTED_CAR_FILE, FileAccess.WRITE)
+	if file != null:
+		file.store_string(str(selected_car))
+		file.close()
 
 func _load_best_time() -> void:
 	if not FileAccess.file_exists(BEST_TIME_FILE):
@@ -568,6 +583,7 @@ func _cycle_car() -> void:
 	if race_time > 0.0 or race_finished:
 		return
 	selected_car = (selected_car + 1) % CAR_NAMES.size()
+	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	var body := player.get_node("Main body") as MeshInstance3D
 	var body_mesh := body.mesh as BoxMesh
