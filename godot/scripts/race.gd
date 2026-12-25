@@ -6,6 +6,7 @@ const ROAD_WIDTH := 18.0
 const FINISH_Z := -820.0
 const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
 const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
+const SELECTED_TRACK_FILE := "user://echo_shift_selected_track.txt"
 const CAREER_FILE := "user://echo_shift_career.txt"
 const CAR_RECORDS_FILE := "user://echo_shift_car_records.cfg"
 const GARAGE_FILE := "user://echo_shift_garage.cfg"
@@ -46,6 +47,8 @@ var restart_button: Button
 var start_button: Button
 var race_started := false
 var selected_car := 0
+var selected_track := 0
+var track_select_button: Button
 var car_select_button: Button
 var car_info_label: Label
 var garage_panel: PanelContainer
@@ -59,6 +62,10 @@ var garage_engine_levels: Array[int] = [0, 0, 0]
 var garage_handling_levels: Array[int] = [0, 0, 0]
 var garage_nitro_levels: Array[int] = [0, 0, 0]
 var garage_credits := 1200
+const TRACK_NAMES := ["NEON CITY", "DESERT RUN", "FROST CIRCUIT"]
+const TRACK_SKY_COLORS := [Color(0.018, 0.025, 0.075), Color(0.12, 0.045, 0.018), Color(0.025, 0.075, 0.13)]
+const TRACK_ROAD_COLORS := [Color(0.035, 0.043, 0.065), Color(0.105, 0.075, 0.045), Color(0.58, 0.68, 0.76)]
+const TRACK_GLOW_COLORS := [Color(0.1, 0.85, 1.0), Color(1.0, 0.48, 0.08), Color(0.55, 0.9, 1.0)]
 const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
 const CAR_COLORS := [Color(0.015, 0.72, 0.92), Color(1.0, 0.18, 0.08), Color(0.48, 0.22, 0.95)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
@@ -78,6 +85,7 @@ func _ready() -> void:
 	_load_car_records()
 	_load_garage_data()
 	_load_selected_car()
+	_load_selected_track()
 	_build_world()
 	_build_player()
 	_build_rivals()
@@ -100,6 +108,27 @@ func _save_selected_car() -> void:
 	if file != null:
 		file.store_string(str(selected_car))
 		file.close()
+
+func _load_selected_track() -> void:
+	if not FileAccess.file_exists(SELECTED_TRACK_FILE):
+		return
+	var file := FileAccess.open(SELECTED_TRACK_FILE, FileAccess.READ)
+	if file != null:
+		selected_track = clampi(file.get_as_text().strip_edges().to_int(), 0, TRACK_NAMES.size() - 1)
+
+func _save_selected_track() -> void:
+	var file := FileAccess.open(SELECTED_TRACK_FILE, FileAccess.WRITE)
+	if file != null:
+		file.store_string(str(selected_track))
+		file.close()
+
+func _cycle_track() -> void:
+	if race_started or race_finished:
+		return
+	selected_track = (selected_track + 1) % TRACK_NAMES.size()
+	_save_selected_track()
+	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
+	_build_track_preview_colors()
 
 func _load_best_time() -> void:
 	if not FileAccess.file_exists(BEST_TIME_FILE):
@@ -169,7 +198,7 @@ func _build_world() -> void:
 	var environment := Environment.new()
 	# Use a solid background on mobile for maximum renderer compatibility.
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.018, 0.025, 0.075)
+	environment.background_color = TRACK_SKY_COLORS[selected_track]
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.28, 0.32, 0.55)
 	environment.ambient_light_energy = 0.7
@@ -183,10 +212,12 @@ func _build_world() -> void:
 	sun.shadow_enabled = false
 	add_child(sun)
 
-	var road_mat := _material(Color(0.035, 0.043, 0.065), 0.15)
-	var shoulder_mat := _material(Color(0.08, 0.1, 0.15), 0.25)
-	var line_mat := _emission_material(Color(0.1, 0.85, 1.0), 2.2)
-	var ground_mat := _material(Color(0.018, 0.025, 0.05), 0.0)
+	var road_mat := _material(TRACK_ROAD_COLORS[selected_track], 0.15)
+	var shoulder_color := [Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track]
+	var ground_color := [Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track]
+	var shoulder_mat := _material(shoulder_color, 0.25)
+	var line_mat := _emission_material(TRACK_GLOW_COLORS[selected_track], 2.2)
+	var ground_mat := _material(ground_color, 0.0)
 	_box("Ground", Vector3(500, 1, ROAD_LENGTH + 300), Vector3(0, -1.2, -ROAD_LENGTH/2), ground_mat)
 	_box("Road", Vector3(ROAD_WIDTH, 0.35, ROAD_LENGTH), Vector3(0, -0.45, -ROAD_LENGTH/2), road_mat)
 	_box("Left shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(-10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
@@ -418,6 +449,13 @@ func _build_hud() -> void:
 	car_info_label.add_theme_color_override("font_color", Color(0.72, 0.9, 1.0))
 	hud.add_child(car_info_label)
 	_refresh_car_info()
+	track_select_button = Button.new()
+	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
+	track_select_button.position = Vector2(24, 366)
+	track_select_button.custom_minimum_size = Vector2(220, 50)
+	track_select_button.add_theme_font_size_override("font_size", 18)
+	track_select_button.pressed.connect(_cycle_track)
+	hud.add_child(track_select_button)
 	var garage_button := Button.new()
 	garage_button.text = "GARAGE  /  TUNING"
 	garage_button.position = Vector2(24, 302)
@@ -540,6 +578,7 @@ func _open_garage() -> void:
 		return
 	garage_panel.visible = true
 	car_select_button.visible = false
+	track_select_button.visible = false
 	start_button.visible = false
 	car_info_label.visible = false
 	_refresh_garage()
@@ -547,6 +586,7 @@ func _open_garage() -> void:
 func _close_garage() -> void:
 	garage_panel.visible = false
 	car_select_button.visible = true
+	track_select_button.visible = true
 	start_button.visible = true
 	car_info_label.visible = true
 
