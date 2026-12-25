@@ -8,6 +8,7 @@ const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
 const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
 const CAREER_FILE := "user://echo_shift_career.txt"
 const CAR_RECORDS_FILE := "user://echo_shift_car_records.cfg"
+const GARAGE_FILE := "user://echo_shift_garage.cfg"
 
 var player: CharacterBody3D
 var camera_rig: Node3D
@@ -47,6 +48,17 @@ var race_started := false
 var selected_car := 0
 var car_select_button: Button
 var car_info_label: Label
+var garage_panel: PanelContainer
+var garage_balance_label: Label
+var garage_vehicle_label: Label
+var garage_stats_label: Label
+var garage_engine_button: Button
+var garage_handling_button: Button
+var garage_nitro_button: Button
+var garage_engine_levels: Array[int] = [0, 0, 0]
+var garage_handling_levels: Array[int] = [0, 0, 0]
+var garage_nitro_levels: Array[int] = [0, 0, 0]
+var garage_credits := 1200
 const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
 const CAR_COLORS := [Color(0.015, 0.72, 0.92), Color(1.0, 0.18, 0.08), Color(0.48, 0.22, 0.95)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
@@ -64,6 +76,7 @@ func _ready() -> void:
 	_load_best_time()
 	_load_career_stats()
 	_load_car_records()
+	_load_garage_data()
 	_load_selected_car()
 	_build_world()
 	_build_player()
@@ -126,6 +139,25 @@ func _save_car_records() -> void:
 	for i in range(CAR_NAMES.size()):
 		records.set_value("records", str(i), car_best_times[i])
 	records.save(CAR_RECORDS_FILE)
+
+func _load_garage_data() -> void:
+	var data := ConfigFile.new()
+	if data.load(GARAGE_FILE) != OK:
+		return
+	garage_credits = maxi(0, int(data.get_value("wallet", "credits", garage_credits)))
+	for i in range(CAR_NAMES.size()):
+		garage_engine_levels[i] = clampi(int(data.get_value("car_%d" % i, "engine", 0)), 0, 5)
+		garage_handling_levels[i] = clampi(int(data.get_value("car_%d" % i, "handling", 0)), 0, 5)
+		garage_nitro_levels[i] = clampi(int(data.get_value("car_%d" % i, "nitro", 0)), 0, 5)
+
+func _save_garage_data() -> void:
+	var data := ConfigFile.new()
+	data.set_value("wallet", "credits", garage_credits)
+	for i in range(CAR_NAMES.size()):
+		data.set_value("car_%d" % i, "engine", garage_engine_levels[i])
+		data.set_value("car_%d" % i, "handling", garage_handling_levels[i])
+		data.set_value("car_%d" % i, "nitro", garage_nitro_levels[i])
+	data.save(GARAGE_FILE)
 
 func _format_race_time(time_value: float) -> String:
 	var minutes := int(time_value) / 60
@@ -386,6 +418,14 @@ func _build_hud() -> void:
 	car_info_label.add_theme_color_override("font_color", Color(0.72, 0.9, 1.0))
 	hud.add_child(car_info_label)
 	_refresh_car_info()
+	var garage_button := Button.new()
+	garage_button.text = "GARAGE  /  TUNING"
+	garage_button.position = Vector2(24, 302)
+	garage_button.custom_minimum_size = Vector2(220, 54)
+	garage_button.add_theme_font_size_override("font_size", 19)
+	garage_button.pressed.connect(_open_garage)
+	hud.add_child(garage_button)
+	_build_garage_panel()
 	var update_button := Button.new()
 	update_button.text = "UPDATE PRÜFEN"
 	update_button.position = Vector2(-190, 22)
@@ -428,6 +468,140 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.button_up.connect(func() -> void: Input.action_release(action))
 	button.tree_exiting.connect(func() -> void: Input.action_release(action))
 
+
+func _build_garage_panel() -> void:
+	garage_panel = PanelContainer.new()
+	garage_panel.anchor_left = 0.5
+	garage_panel.anchor_top = 0.5
+	garage_panel.anchor_right = 0.5
+	garage_panel.anchor_bottom = 0.5
+	garage_panel.offset_left = -300
+	garage_panel.offset_top = -220
+	garage_panel.offset_right = 300
+	garage_panel.offset_bottom = 220
+	garage_panel.visible = false
+	garage_panel.z_index = 20
+	hud.add_child(garage_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	garage_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "ECHO SHIFT  /  FAHRZEUG-GARAGE"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	layout.add_child(heading)
+	garage_balance_label = Label.new()
+	garage_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_balance_label.add_theme_font_size_override("font_size", 19)
+	layout.add_child(garage_balance_label)
+	garage_vehicle_label = Label.new()
+	garage_vehicle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_vehicle_label.add_theme_font_size_override("font_size", 22)
+	layout.add_child(garage_vehicle_label)
+	garage_stats_label = Label.new()
+	garage_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_stats_label.add_theme_font_size_override("font_size", 16)
+	layout.add_child(garage_stats_label)
+	var engine_row := HBoxContainer.new()
+	layout.add_child(engine_row)
+	garage_engine_button = Button.new()
+	garage_engine_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	garage_engine_button.custom_minimum_size.y = 48
+	garage_engine_button.pressed.connect(func() -> void: _buy_garage_upgrade("engine"))
+	engine_row.add_child(garage_engine_button)
+	garage_handling_button = Button.new()
+	garage_handling_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	garage_handling_button.custom_minimum_size.y = 48
+	garage_handling_button.pressed.connect(func() -> void: _buy_garage_upgrade("handling"))
+	engine_row.add_child(garage_handling_button)
+	garage_nitro_button = Button.new()
+	garage_nitro_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	garage_nitro_button.custom_minimum_size.y = 48
+	garage_nitro_button.pressed.connect(func() -> void: _buy_garage_upgrade("nitro"))
+	layout.add_child(garage_nitro_button)
+	var actions := HBoxContainer.new()
+	layout.add_child(actions)
+	var next_car := Button.new()
+	next_car.text = "FAHRZEUG WECHSELN  ›"
+	next_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_car.custom_minimum_size.y = 52
+	next_car.pressed.connect(_garage_next_car)
+	actions.add_child(next_car)
+	var close := Button.new()
+	close.text = "ZURÜCK"
+	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close.custom_minimum_size.y = 52
+	close.pressed.connect(_close_garage)
+	actions.add_child(close)
+	_refresh_garage()
+
+func _open_garage() -> void:
+	if race_started or race_finished:
+		return
+	garage_panel.visible = true
+	car_select_button.visible = false
+	start_button.visible = false
+	car_info_label.visible = false
+	_refresh_garage()
+
+func _close_garage() -> void:
+	garage_panel.visible = false
+	car_select_button.visible = true
+	start_button.visible = true
+	car_info_label.visible = true
+
+func _garage_next_car() -> void:
+	selected_car = (selected_car + 1) % CAR_NAMES.size()
+	_save_selected_car()
+	_apply_car_appearance()
+	_refresh_car_info()
+	_refresh_garage()
+
+func _buy_garage_upgrade(kind: String) -> void:
+	var levels: Array[int]
+	match kind:
+		"engine": levels = garage_engine_levels
+		"handling": levels = garage_handling_levels
+		"nitro": levels = garage_nitro_levels
+		_: return
+	var level := levels[selected_car]
+	if level >= 5:
+		return
+	var cost := 250 + level * 200
+	if garage_credits < cost:
+		garage_stats_label.text = "NICHT GENUG CREDITS – GEWINNE RENNEN FÜR MEHR GUTHABEN."
+		return
+	garage_credits -= cost
+	levels[selected_car] = level + 1
+	_save_garage_data()
+	_refresh_garage()
+	_refresh_car_info()
+
+func _refresh_garage() -> void:
+	if garage_balance_label == null:
+		return
+	var engine := garage_engine_levels[selected_car]
+	var handling := garage_handling_levels[selected_car]
+	var nitro_level := garage_nitro_levels[selected_car]
+	garage_balance_label.text = "KONTO  /  %d CREDITS" % garage_credits
+	garage_vehicle_label.text = "%s   •   %d / %d" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size()]
+	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
+	garage_stats_label.text = "V-MAX  %d KM/H     BESCHLEUNIGUNG  STUFE %d\nLENKUNG  STUFE %d     NITRO  STUFE %d\nUPGRADES VERBESSERN DEIN FAHRZEUG DAUERHAFT." % [int(_car_top_speed(selected_car)), engine, handling, nitro_level]
+	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "%d CREDITS" % (250 + engine * 200)]
+	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "%d CREDITS" % (250 + handling * 200)]
+	garage_nitro_button.text = "NITRO-SYSTEM  %d/5   •   %s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "%d CREDITS" % (250 + nitro_level * 200)]
+
+func _car_top_speed(index: int) -> float:
+	return float(CAR_TOP_SPEEDS[index]) + float(garage_engine_levels[index]) * 7.0
+
+func _car_acceleration(index: int) -> float:
+	return float(CAR_ACCELERATION[index]) * (1.0 + float(garage_engine_levels[index]) * 0.07)
+
+func _car_steering(index: int) -> float:
+	return float(CAR_STEERING[index]) * (1.0 + float(garage_handling_levels[index]) * 0.06)
+
+func _car_nitro_limit(index: int) -> float:
+	return float(CAR_NITRO_LIMITS[index]) + float(garage_nitro_levels[index]) * 12.0
 
 func _get_installed_version() -> String:
 	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
@@ -542,12 +716,12 @@ func _physics_process(delta: float) -> void:
 	if braking > 0:
 		target_speed = 45.0
 	elif throttle > 0:
-		target_speed = CAR_TOP_SPEEDS[selected_car]
-	var acceleration_rate: float = 160.0 if braking > 0 else float(CAR_ACCELERATION[selected_car])
+		target_speed = _car_top_speed(selected_car)
+	var acceleration_rate: float = 160.0 if braking > 0 else _car_acceleration(selected_car)
 	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
-		speed = minf(CAR_NITRO_LIMITS[selected_car],speed+105.0*delta)
-	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * float(CAR_STEERING[selected_car]) * delta
+		speed = minf(_car_nitro_limit(selected_car),speed+105.0*delta)
+	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * _car_steering(selected_car) * delta
 	# Road-edge contact now has a real driving consequence instead of silently
 	# clamping the car: lose speed and get pushed back toward the racing line.
 	if absf(next_x) > 6.55:
@@ -597,6 +771,8 @@ func _physics_process(delta: float) -> void:
 			_save_best_time()
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
+		garage_credits += 350
+		_save_garage_data()
 		_save_career_stats()
 		var car_record: bool = car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
 		if car_record:
@@ -692,7 +868,7 @@ func _refresh_car_info() -> void:
 	]
 	var handling := ["LENKUNG: AUSGEWOGEN", "LENKUNG: PRÄZISE", "LENKUNG: AGIL"]
 	var record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
-	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\n%s\nBESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(CAR_TOP_SPEEDS[selected_car]), int(CAR_NITRO_LIMITS[selected_car]), handling[selected_car], record_text, total_wins]
+	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\nMOTOR %d/5  •  FAHRWERK %d/5\nBESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), garage_engine_levels[selected_car], garage_handling_levels[selected_car], record_text, total_wins]
 
 func _start_race() -> void:
 	if race_started or race_finished:
