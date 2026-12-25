@@ -125,7 +125,7 @@ jobs:
           apt-get clean
           rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
           df -h
-          printf '4.3.stable\\n' > godot/android/.build_version
+          printf '4.3.stable\n' > godot/android/.build_version
       - name: Export signed Android APK
         run: |
           mkdir -p build
