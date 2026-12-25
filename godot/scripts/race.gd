@@ -33,6 +33,12 @@ var countdown_go_shown := false
 var update_status: Label
 var update_request: HTTPRequest
 var restart_button: Button
+var selected_car := 0
+var car_select_button: Button
+const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
+const CAR_COLORS := [Color(0.015, 0.72, 0.92), Color(1.0, 0.18, 0.08), Color(0.48, 0.22, 0.95)]
+const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
+const CAR_ACCELERATION := [95.0, 88.0, 112.0]
 const APP_VERSION := "1.0.6"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
@@ -114,7 +120,7 @@ func _build_player() -> void:
 	player.name = "PlayerCar"
 	player.position = Vector3(0, 0.65, 4)
 	add_child(player)
-	var body_mat := _material(Color(0.015,0.72,0.92), 0.78)
+	var body_mat := _material(CAR_COLORS[selected_car], 0.78)
 	var dark_mat := _material(Color(0.012,0.02,0.035), 0.85)
 	var glass_mat := _material(Color(0.025,0.12,0.19), 0.95)
 	_box_at(player, "Main body", Vector3(2.15,0.55,4.4), Vector3(0,0,0), body_mat)
@@ -270,6 +276,13 @@ func _build_hud() -> void:
 	restart_button.visible = false
 	restart_button.pressed.connect(_restart_race)
 	hud.add_child(restart_button)
+	car_select_button = Button.new()
+	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
+	car_select_button.position = Vector2(24, 174)
+	car_select_button.custom_minimum_size = Vector2(220, 54)
+	car_select_button.add_theme_font_size_override("font_size", 20)
+	car_select_button.pressed.connect(_cycle_car)
+	hud.add_child(car_select_button)
 	var update_button := Button.new()
 	update_button.text = "UPDATE PRÜFEN"
 	update_button.position = Vector2(-190, 22)
@@ -418,8 +431,8 @@ func _physics_process(delta: float) -> void:
 	if braking > 0:
 		target_speed = 45.0
 	elif throttle > 0:
-		target_speed = 225.0
-	var acceleration_rate := 160.0 if braking > 0 else 95.0
+		target_speed = CAR_TOP_SPEEDS[selected_car]
+	var acceleration_rate := 160.0 if braking > 0 else CAR_ACCELERATION[selected_car]
 	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
 		speed = minf(285.0,speed+105.0*delta)
@@ -498,6 +511,14 @@ func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Materi
 	node.material_override = mat
 	parent.add_child(node)
 	return node
+
+func _cycle_car() -> void:
+	if race_time > 0.0 or race_finished:
+		return
+	selected_car = (selected_car + 1) % CAR_NAMES.size()
+	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
+	var body_material := player.get_node("Main body").material_override as StandardMaterial3D
+	body_material.albedo_color = CAR_COLORS[selected_car]
 
 func _restart_race() -> void:
 	race_finished = false
