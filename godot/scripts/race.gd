@@ -14,6 +14,7 @@ const GARAGE_FILE := "user://echo_shift_garage.cfg"
 var player: CharacterBody3D
 var camera_rig: Node3D
 var race_camera: Camera3D
+var world_environment: WorldEnvironment
 var speed := 0.0
 var race_distance := 0.0
 var nitro := 100.0
@@ -128,7 +129,7 @@ func _cycle_track() -> void:
 	selected_track = (selected_track + 1) % TRACK_NAMES.size()
 	_save_selected_track()
 	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
-	_build_track_preview_colors()
+	_apply_track_theme()
 
 func _load_best_time() -> void:
 	if not FileAccess.file_exists(BEST_TIME_FILE):
@@ -195,6 +196,7 @@ func _format_race_time(time_value: float) -> String:
 
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
+	world_environment = env
 	var environment := Environment.new()
 	# Use a solid background on mobile for maximum renderer compatibility.
 	environment.background_mode = Environment.BG_COLOR
@@ -231,6 +233,31 @@ func _build_world() -> void:
 		_build_city_block(float(z))
 		if z % 480 == 0:
 			_build_streetlights(float(z))
+
+func _apply_track_theme() -> void:
+	if world_environment == null:
+		return
+	world_environment.environment.background_color = TRACK_SKY_COLORS[selected_track]
+	world_environment.environment.ambient_light_color = [Color(0.28, 0.32, 0.55), Color(0.55, 0.32, 0.16), Color(0.45, 0.65, 0.82)][selected_track]
+	var road := get_node_or_null("Road") as MeshInstance3D
+	var ground := get_node_or_null("Ground") as MeshInstance3D
+	var left_shoulder := get_node_or_null("Left shoulder") as MeshInstance3D
+	var right_shoulder := get_node_or_null("Right shoulder") as MeshInstance3D
+	var glow_color := TRACK_GLOW_COLORS[selected_track]
+	if road != null:
+		road.material_override = _material(TRACK_ROAD_COLORS[selected_track], 0.15)
+	if ground != null:
+		ground.material_override = _material([Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track], 0.0)
+	var shoulder_material := _material([Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track], 0.25)
+	if left_shoulder != null:
+		left_shoulder.material_override = shoulder_material
+	if right_shoulder != null:
+		right_shoulder.material_override = shoulder_material
+	var glow_material := _emission_material(glow_color, 2.2)
+	for node_name in ["Center lane markers", "Edge glow L", "Edge glow R"]:
+		var marker := get_node_or_null(node_name) as MeshInstance3D
+		if marker != null:
+			marker.material_override = glow_material
 
 func _build_streetlights(z: float) -> void:
 	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
