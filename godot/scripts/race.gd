@@ -950,6 +950,11 @@ func _apply_car_appearance() -> void:
 	var cabin_mesh := cabin.mesh as BoxMesh
 	var spoiler := player.get_node("Rear spoiler") as MeshInstance3D
 	var spoiler_mesh := spoiler.mesh as BoxMesh
+	var splitter := player.get_node("Front splitter") as MeshInstance3D
+	var splitter_mesh := splitter.mesh as BoxMesh
+	var diffuser := player.get_node("Rear diffuser") as MeshInstance3D
+	var diffuser_mesh := diffuser.mesh as BoxMesh
+	var wheels := player.find_children("Wheel", "MeshInstance3D", false, false)
 	var body_material := body.material_override as StandardMaterial3D
 	body_material.albedo_color = CAR_COLORS[selected_car]
 	match selected_car:
@@ -959,18 +964,30 @@ func _apply_car_appearance() -> void:
 			cabin.position = Vector3(0, 0.52, -0.25)
 			spoiler_mesh.size = Vector3(2.05, 0.12, 0.48)
 			spoiler.position = Vector3(0, 0.82, 1.72)
+			splitter_mesh.size = Vector3(2.25, 0.12, 0.42)
+			diffuser_mesh.size = Vector3(2.0, 0.18, 0.35)
+			for wheel in wheels:
+				wheel.scale = Vector3.ONE
 		1: # VORTEX: wider, lower, long-bodied speed machine
 			body_mesh.size = Vector3(2.3, 0.42, 4.85)
 			cabin_mesh.size = Vector3(1.62, 0.48, 1.72)
 			cabin.position = Vector3(0, 0.43, -0.42)
 			spoiler_mesh.size = Vector3(2.3, 0.16, 0.62)
 			spoiler.position = Vector3(0, 0.72, 1.9)
+			splitter_mesh.size = Vector3(2.48, 0.1, 0.68)
+			diffuser_mesh.size = Vector3(2.2, 0.2, 0.52)
+			for wheel in wheels:
+				wheel.scale = Vector3(1.12, 1.0, 1.08)
 		2: # PHANTOM: compact coupe with a taller canopy
 			body_mesh.size = Vector3(1.98, 0.68, 4.05)
 			cabin_mesh.size = Vector3(1.48, 0.82, 1.88)
 			cabin.position = Vector3(0, 0.65, -0.18)
 			spoiler_mesh.size = Vector3(1.72, 0.1, 0.38)
 			spoiler.position = Vector3(0, 0.96, 1.58)
+			splitter_mesh.size = Vector3(2.05, 0.14, 0.34)
+			diffuser_mesh.size = Vector3(1.82, 0.22, 0.42)
+			for wheel in wheels:
+				wheel.scale = Vector3(0.9, 1.12, 0.94)
 
 func _refresh_car_info() -> void:
 	if car_info_label == null:
