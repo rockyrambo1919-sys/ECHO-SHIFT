@@ -88,7 +88,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           TAG="android-build-${{ github.run_number }}"
-          API="https://api.github.com/repos$GH_REPO"
+          API="https://api.github.com/repos/$GH_REPO"
           RELEASE=$(curl --fail-with-body -sS -X POST "$API/releases" \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
