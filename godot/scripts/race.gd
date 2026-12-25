@@ -7,6 +7,7 @@ const FINISH_Z := -820.0
 const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
 const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
 const CAREER_FILE := "user://echo_shift_career.txt"
+const CAR_RECORDS_FILE := "user://echo_shift_car_records.cfg"
 
 var player: CharacterBody3D
 var camera_rig: Node3D
@@ -22,6 +23,7 @@ var timer_label: Label
 var best_time_label: Label
 var best_time := 0.0
 var total_wins := 0
+var car_best_times := [0.0, 0.0, 0.0]
 var nitro_bar: ProgressBar
 var tilt_center := 0.0
 var mobile_controls := false
@@ -61,6 +63,7 @@ func _ready() -> void:
 		tilt_center = Input.get_accelerometer().x
 	_load_best_time()
 	_load_career_stats()
+	_load_car_records()
 	_load_selected_car()
 	_build_world()
 	_build_player()
@@ -110,6 +113,19 @@ func _save_career_stats() -> void:
 	if file != null:
 		file.store_string(str(total_wins))
 		file.close()
+
+func _load_car_records() -> void:
+	var records := ConfigFile.new()
+	if records.load(CAR_RECORDS_FILE) != OK:
+		return
+	for i in range(CAR_NAMES.size()):
+		car_best_times[i] = maxf(0.0, float(records.get_value("records", str(i), 0.0)))
+
+func _save_car_records() -> void:
+	var records := ConfigFile.new()
+	for i in range(CAR_NAMES.size()):
+		records.set_value("records", str(i), car_best_times[i])
+	records.save(CAR_RECORDS_FILE)
 
 func _format_race_time(time_value: float) -> String:
 	var minutes := int(time_value) / 60
@@ -576,6 +592,10 @@ func _physics_process(delta: float) -> void:
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
 		_save_career_stats()
+		var car_record := car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
+		if car_record:
+			car_best_times[selected_car] = race_time
+			_save_car_records()
 		_refresh_car_info()
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
 		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s\nKARRIERE-SIEGE: %d" % [_format_race_time(race_time), result_text, total_wins]
@@ -664,7 +684,8 @@ func _refresh_car_info() -> void:
 		"PHANTOM • AGILITÄT & BESCHLEUNIGUNG"
 	]
 	var handling := ["LENKUNG: AUSGEWOGEN", "LENKUNG: PRÄZISE", "LENKUNG: AGIL"]
-	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\n%s\nKARRIERE-SIEGE: %d" % [int(CAR_TOP_SPEEDS[selected_car]), int(CAR_NITRO_LIMITS[selected_car]), handling[selected_car], total_wins]
+	var record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
+	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\n%s\nBESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(CAR_TOP_SPEEDS[selected_car]), int(CAR_NITRO_LIMITS[selected_car]), handling[selected_car], record_text, total_wins]
 
 func _start_race() -> void:
 	if race_started or race_finished:
