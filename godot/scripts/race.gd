@@ -6,6 +6,7 @@ const ROAD_WIDTH := 18.0
 const FINISH_Z := -820.0
 const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
 const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
+const CAREER_FILE := "user://echo_shift_career.txt"
 
 var player: CharacterBody3D
 var camera_rig: Node3D
@@ -20,6 +21,7 @@ var distance_label: Label
 var timer_label: Label
 var best_time_label: Label
 var best_time := 0.0
+var total_wins := 0
 var nitro_bar: ProgressBar
 var tilt_center := 0.0
 var mobile_controls := false
@@ -58,6 +60,7 @@ func _ready() -> void:
 	if mobile_controls:
 		tilt_center = Input.get_accelerometer().x
 	_load_best_time()
+	_load_career_stats()
 	_load_selected_car()
 	_build_world()
 	_build_player()
@@ -93,6 +96,19 @@ func _save_best_time() -> void:
 	var file := FileAccess.open(BEST_TIME_FILE, FileAccess.WRITE)
 	if file != null:
 		file.store_string(str(best_time))
+		file.close()
+
+func _load_career_stats() -> void:
+	if not FileAccess.file_exists(CAREER_FILE):
+		return
+	var file := FileAccess.open(CAREER_FILE, FileAccess.READ)
+	if file != null:
+		total_wins = maxi(0, file.get_as_text().strip_edges().to_int())
+
+func _save_career_stats() -> void:
+	var file := FileAccess.open(CAREER_FILE, FileAccess.WRITE)
+	if file != null:
+		file.store_string(str(total_wins))
 		file.close()
 
 func _format_race_time(time_value: float) -> String:
@@ -558,8 +574,11 @@ func _physics_process(delta: float) -> void:
 			best_time = race_time
 			_save_best_time()
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
+		total_wins += 1
+		_save_career_stats()
+		_refresh_car_info()
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
-		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s" % [_format_race_time(race_time), result_text]
+		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s\nKARRIERE-SIEGE: %d" % [_format_race_time(race_time), result_text, total_wins]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 		start_button.visible = false
@@ -645,7 +664,7 @@ func _refresh_car_info() -> void:
 		"PHANTOM • AGILITÄT & BESCHLEUNIGUNG"
 	]
 	var handling := ["LENKUNG: AUSGEWOGEN", "LENKUNG: PRÄZISE", "LENKUNG: AGIL"]
-	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\n%s" % [int(CAR_TOP_SPEEDS[selected_car]), int(CAR_NITRO_LIMITS[selected_car]), handling[selected_car]]
+	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\n%s\nKARRIERE-SIEGE: %d" % [int(CAR_TOP_SPEEDS[selected_car]), int(CAR_NITRO_LIMITS[selected_car]), handling[selected_car], total_wins]
 
 func _start_race() -> void:
 	if race_started or race_finished:
