@@ -24,6 +24,9 @@ var race_time := 0.0
 var race_finished := false
 var collision_cooldown := 0.0
 var finish_label: Label
+var checkpoint_label: Label
+var checkpoint_positions := [-205.0, -410.0, -615.0]
+var next_checkpoint := 0
 var countdown_label: Label
 var countdown_remaining := 3.0
 var countdown_go_shown := false
@@ -42,6 +45,7 @@ func _ready() -> void:
 	_build_player()
 	_build_rivals()
 	_build_finish_gate()
+	_build_checkpoint_gates()
 	_build_camera()
 	_build_hud()
 	_setup_updater()
@@ -158,6 +162,14 @@ func _build_finish_gate() -> void:
 	_box("Finish post L", Vector3(0.7, 8.0, 0.8), Vector3(-8.2, 4.0, FINISH_Z), gate_mat)
 	_box("Finish post R", Vector3(0.7, 8.0, 0.8), Vector3(8.2, 4.0, FINISH_Z), gate_mat)
 
+func _build_checkpoint_gates() -> void:
+	var gate_mat := _emission_material(Color(1.0, 0.18, 0.72), 2.4)
+	for i in range(checkpoint_positions.size()):
+		var z: float = checkpoint_positions[i]
+		_box("Checkpoint %d top" % (i + 1), Vector3(ROAD_WIDTH, 0.32, 0.45), Vector3(0, 6.2, z), gate_mat)
+		_box("Checkpoint %d left" % (i + 1), Vector3(0.38, 6.2, 0.45), Vector3(-8.1, 3.1, z), gate_mat)
+		_box("Checkpoint %d right" % (i + 1), Vector3(0.38, 6.2, 0.45), Vector3(8.1, 3.1, z), gate_mat)
+
 func _build_camera() -> void:
 	camera_rig = Node3D.new()
 	add_child(camera_rig)
@@ -214,6 +226,11 @@ func _build_hud() -> void:
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.text = "LENKEN MIT TASTEN ODER NEIGEN   •   GAS AUTOMATISCH"
 	hud.add_child(help)
+	checkpoint_label = Label.new()
+	checkpoint_label.position = Vector2(24, 132)
+	checkpoint_label.text = "CHECKPOINT  0 / 3"
+	checkpoint_label.add_theme_font_size_override("font_size", 20)
+	hud.add_child(checkpoint_label)
 	countdown_label = Label.new()
 	countdown_label.anchor_left = 0.5
 	countdown_label.anchor_right = 0.5
@@ -418,6 +435,10 @@ func _physics_process(delta: float) -> void:
 	player.position.z -= speed / 3.6 * delta
 	player.rotation.z = lerpf(player.rotation.z, -steering * 0.12, delta * 5.0)
 	race_distance += speed / 3.6 * delta
+	if next_checkpoint < checkpoint_positions.size() and player.position.z <= checkpoint_positions[next_checkpoint]:
+		next_checkpoint += 1
+		checkpoint_label.text = "CHECKPOINT  %d / 3" % next_checkpoint
+		checkpoint_label.add_theme_color_override("font_color", Color(0.2, 1.0, 0.8))
 	for i in range(rivals.size()):
 		var rival := rivals[i]
 		# Opponents weave gently and use different pace profiles.
@@ -484,6 +505,9 @@ func _restart_race() -> void:
 	race_time = 0.0
 	speed = 0.0
 	race_distance = 0.0
+	next_checkpoint = 0
+	checkpoint_label.text = "CHECKPOINT  0 / 3"
+	checkpoint_label.remove_theme_color_override("font_color")
 	nitro = 100.0
 	nitro_active = false
 	collision_cooldown = 0.0
