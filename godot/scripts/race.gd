@@ -12,6 +12,7 @@ const CAR_RECORDS_FILE := "user://echo_shift_car_records.cfg"
 const GARAGE_FILE := "user://echo_shift_garage.cfg"
 
 var player: CharacterBody3D
+var car_style_root: Node3D
 var camera_rig: Node3D
 var race_camera: Camera3D
 var world_environment: WorldEnvironment
@@ -354,6 +355,9 @@ func _build_player() -> void:
 	_box_at(player,"Right side skirt",Vector3(0.12,0.18,2.5),Vector3(1.08,-0.2,0),dark_mat)
 	var accent_mat := _emission_material(Color(0.0,0.72,1.0), 1.8)
 	_box_at(player,"Hood accent",Vector3(0.08,0.035,1.25),Vector3(0,0.29,-1.05),accent_mat)
+	car_style_root = Node3D.new()
+	car_style_root.name = "VehicleSpecificDesign"
+	player.add_child(car_style_root)
 	_apply_car_appearance()
 
 func _build_rivals() -> void:
@@ -944,6 +948,8 @@ func _cycle_car() -> void:
 	_refresh_car_info()
 
 func _apply_car_appearance() -> void:
+	for old_part in car_style_root.get_children():
+		old_part.queue_free()
 	var body := player.get_node("Main body") as MeshInstance3D
 	var body_mesh := body.mesh as BoxMesh
 	var cabin := player.get_node("Cabin") as MeshInstance3D
@@ -968,6 +974,11 @@ func _apply_car_appearance() -> void:
 			diffuser_mesh.size = Vector3(2.0, 0.18, 0.35)
 			for wheel in wheels:
 				wheel.scale = Vector3.ONE
+			var accent := _emission_material(Color(0.0, 0.82, 1.0), 2.4)
+			_box_at(car_style_root, "GT hood vents", Vector3(0.16, 0.055, 0.72), Vector3(-0.58, 0.31, -1.05), accent)
+			_box_at(car_style_root, "GT hood vent R", Vector3(0.16, 0.055, 0.72), Vector3(0.58, 0.31, -1.05), accent)
+			_box_at(car_style_root, "GT rear fins", Vector3(0.12, 0.3, 0.82), Vector3(-0.82, 0.12, 1.45), dark_mat)
+			_box_at(car_style_root, "GT rear fin R", Vector3(0.12, 0.3, 0.82), Vector3(0.82, 0.12, 1.45), dark_mat)
 		1: # VORTEX: wider, lower, long-bodied speed machine
 			body_mesh.size = Vector3(2.3, 0.42, 4.85)
 			cabin_mesh.size = Vector3(1.62, 0.48, 1.72)
@@ -978,6 +989,12 @@ func _apply_car_appearance() -> void:
 			diffuser_mesh.size = Vector3(2.2, 0.2, 0.52)
 			for wheel in wheels:
 				wheel.scale = Vector3(1.12, 1.0, 1.08)
+			var vortex_glow := _emission_material(Color(1.0, 0.16, 0.035), 2.8)
+			_box_at(car_style_root, "Vortex side blade L", Vector3(0.16, 0.42, 2.8), Vector3(-1.18, 0.0, 0.05), dark_mat)
+			_box_at(car_style_root, "Vortex side blade R", Vector3(0.16, 0.42, 2.8), Vector3(1.18, 0.0, 0.05), dark_mat)
+			_box_at(car_style_root, "Vortex roof spine", Vector3(0.12, 0.06, 1.35), Vector3(0, 0.69, -0.38), vortex_glow)
+			_box_at(car_style_root, "Vortex rear exhaust L", Vector3(0.28, 0.16, 0.22), Vector3(-0.62, -0.12, 2.22), vortex_glow)
+			_box_at(car_style_root, "Vortex rear exhaust R", Vector3(0.28, 0.16, 0.22), Vector3(0.62, -0.12, 2.22), vortex_glow)
 		2: # PHANTOM: compact coupe with a taller canopy
 			body_mesh.size = Vector3(1.98, 0.68, 4.05)
 			cabin_mesh.size = Vector3(1.48, 0.82, 1.88)
@@ -988,6 +1005,11 @@ func _apply_car_appearance() -> void:
 			diffuser_mesh.size = Vector3(1.82, 0.22, 0.42)
 			for wheel in wheels:
 				wheel.scale = Vector3(0.9, 1.12, 0.94)
+			var phantom_glow := _emission_material(Color(0.62, 0.22, 1.0), 2.6)
+			_box_at(car_style_root, "Phantom roof spine", Vector3(0.1, 0.055, 1.45), Vector3(0, 1.08, -0.22), phantom_glow)
+			_box_at(car_style_root, "Phantom front fender L", Vector3(0.18, 0.34, 1.15), Vector3(-1.02, 0.22, -1.18), dark_mat)
+			_box_at(car_style_root, "Phantom front fender R", Vector3(0.18, 0.34, 1.15), Vector3(1.02, 0.22, -1.18), dark_mat)
+			_box_at(car_style_root, "Phantom engine cover", Vector3(1.05, 0.12, 0.82), Vector3(0, 0.39, 1.1), dark_mat)
 
 func _refresh_car_info() -> void:
 	if car_info_label == null:
