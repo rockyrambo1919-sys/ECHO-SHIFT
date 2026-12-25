@@ -337,10 +337,9 @@ func _get_installed_version() -> String:
 		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
 		if version_file != null:
 			var saved_version := version_file.get_as_text().strip_edges()
-				if not saved_version.is_empty() and _is_newer_version(saved_version, APP_VERSION):
+			if not saved_version.is_empty() and _is_newer_version(saved_version, APP_VERSION):
 				return saved_version
 	return APP_VERSION
-
 func _setup_updater() -> void:
 	update_request = HTTPRequest.new()
 	update_request.timeout = 25.0
