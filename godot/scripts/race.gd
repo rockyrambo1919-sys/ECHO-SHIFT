@@ -22,6 +22,7 @@ var rivals: Array[Node3D] = []
 var rival_base_x: Array[float] = []
 var race_time := 0.0
 var race_finished := false
+var collision_cooldown := 0.0
 var finish_label: Label
 var update_status: Label
 var update_request: HTTPRequest
@@ -354,6 +355,7 @@ func _physics_process(delta: float) -> void:
 	if race_finished:
 		return
 	race_time += delta
+	collision_cooldown = maxf(0.0, collision_cooldown - delta)
 	var steering := Input.get_axis("steer_left","steer_right")
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
@@ -380,9 +382,17 @@ func _physics_process(delta: float) -> void:
 	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
 		speed = minf(285.0,speed+105.0*delta)
-	player.position.x = clampf(player.position.x + steering * (4.8 + speed/65.0) * delta,-6.7,6.7)
+	var next_x := player.position.x + steering * (4.8 + speed / 65.0) * delta
+	# Road-edge contact now has a real driving consequence instead of silently
+	# clamping the car: lose speed and get pushed back toward the racing line.
+	if absf(next_x) > 6.55:
+		next_x = clampf(next_x, -6.55, 6.55)
+		if collision_cooldown <= 0.0 and speed > 35.0:
+			speed *= 0.72
+			collision_cooldown = 0.65
+	player.position.x = next_x
 	player.position.z -= speed / 3.6 * delta
-	player.rotation.z = lerpf(player.rotation.z,-steering*0.12,delta*5.0)
+	player.rotation.z = lerpf(player.rotation.z, -steering * 0.12, delta * 5.0)
 	race_distance += speed / 3.6 * delta
 	for i in range(rivals.size()):
 		var rival := rivals[i]
@@ -396,6 +406,11 @@ func _physics_process(delta: float) -> void:
 			rival.position.z = player.position.z - 210.0 - float(i) * 28.0
 		# Nudge an opponent away when the player draws alongside it.
 		if absf(rival.position.z - player.position.z) < 4.0 and absf(rival.position.x - player.position.x) < 2.5:
+			if collision_cooldown <= 0.0:
+				speed *= 0.62
+				collision_cooldown = 0.9
+				player.position.x = clampf(player.position.x + (-1.0 if player.position.x < rival.position.x else 1.0) * 0.9, -6.55, 6.55)
+				rival.position.z -= 7.0
 			rival.position.x = clampf(rival.position.x + (1.0 if rival.position.x >= player.position.x else -1.0) * 2.8 * delta, -6.2, 6.2)
 	if player.position.z <= FINISH_Z:
 		race_finished = true
@@ -444,6 +459,7 @@ func _restart_race() -> void:
 	race_distance = 0.0
 	nitro = 100.0
 	nitro_active = false
+	collision_cooldown = 0.0
 	player.position = Vector3(0, 0.65, 4)
 	player.rotation = Vector3.ZERO
 	for i in range(rivals.size()):
