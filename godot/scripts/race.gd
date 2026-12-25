@@ -962,6 +962,7 @@ func _apply_car_appearance() -> void:
 	var diffuser_mesh := diffuser.mesh as BoxMesh
 	var wheels := player.find_children("Wheel", "MeshInstance3D", false, false)
 	var body_material := body.material_override as StandardMaterial3D
+	var dark_mat := _material(Color(0.012, 0.02, 0.035), 0.85)
 	body_material.albedo_color = CAR_COLORS[selected_car]
 	match selected_car:
 		0: # NEON GT: balanced street racer
