@@ -557,7 +557,6 @@ func _garage_next_car() -> void:
 	_apply_car_appearance()
 	_refresh_car_info()
 	_refresh_garage()
-	_refresh_garage()
 
 func _buy_garage_upgrade(kind: String) -> void:
 	var levels: Array[int]
