@@ -338,7 +338,7 @@ func _get_installed_version() -> String:
 		if version_file != null:
 			var saved_version := version_file.get_as_text().strip_edges()
 				if not saved_version.is_empty() and _is_newer_version(saved_version, APP_VERSION):
-					return saved_version
+				return saved_version
 	return APP_VERSION
 
 func _setup_updater() -> void:
