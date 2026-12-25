@@ -230,9 +230,12 @@ func _build_world() -> void:
 	_box("Edge glow L", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(-8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow R", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
 	for z in range(0, int(ROAD_LENGTH), 240):
-		_build_city_block(float(z))
-		if z % 480 == 0:
-			_build_streetlights(float(z))
+		if selected_track == 0:
+			_build_city_block(float(z))
+			if z % 480 == 0:
+				_build_streetlights(float(z))
+		else:
+			_build_track_scenery(float(z))
 
 func _apply_track_theme() -> void:
 	if world_environment == null:
@@ -258,6 +261,30 @@ func _apply_track_theme() -> void:
 		var marker := get_node_or_null(node_name) as MeshInstance3D
 		if marker != null:
 			marker.material_override = glow_material
+
+func _build_track_scenery(z: float) -> void:
+	for side in [-1.0, 1.0]:
+		var x := float(side) * randf_range(19.0, 31.0)
+		if selected_track == 1:
+			var rock_mat := _material(Color(randf_range(0.28, 0.48), randf_range(0.13, 0.23), randf_range(0.055, 0.11)), 0.0)
+			var rock := _box("Desert rock", Vector3(randf_range(7.0, 13.0), randf_range(8.0, 22.0), randf_range(9.0, 17.0)), Vector3(x, 3.5, -z), rock_mat)
+			rock.rotation.y = randf_range(-0.4, 0.4)
+			var dune_mat := _material(Color(0.52, 0.32, 0.14), 0.0)
+			_box("Sand dune", Vector3(18.0, 2.0, 24.0), Vector3(x + side * 8.0, -0.15, -z - 18.0), dune_mat)
+		else:
+			var trunk_mat := _material(Color(0.18, 0.24, 0.29), 0.0)
+			var ice_mat := _material(Color(0.58, 0.82, 0.94), 0.12)
+			_box("Frost tree trunk", Vector3(0.8, 5.0, 0.8), Vector3(x, 2.2, -z), trunk_mat)
+			var crown := MeshInstance3D.new()
+			crown.name = "Frost tree crown"
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 4.2
+			cone.height = 10.0
+			crown.mesh = cone
+			crown.position = Vector3(x, 8.0, -z)
+			crown.material_override = ice_mat
+			add_child(crown)
 
 func _build_streetlights(z: float) -> void:
 	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
