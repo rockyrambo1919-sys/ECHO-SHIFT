@@ -553,8 +553,10 @@ func _close_garage() -> void:
 func _garage_next_car() -> void:
 	selected_car = (selected_car + 1) % CAR_NAMES.size()
 	_save_selected_car()
+	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	_apply_car_appearance()
 	_refresh_car_info()
+	_refresh_garage()
 	_refresh_garage()
 
 func _buy_garage_upgrade(kind: String) -> void:
