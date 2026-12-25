@@ -1,5 +1,6 @@
 package com.echoshift.installer
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -18,6 +19,11 @@ class EchoShiftInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun downloadAndInstallApk(apkUrl: String) {
+        val host = activity
+        if (host == null) {
+            showMessage("Android-Aktivität ist nicht verfügbar")
+            return
+        }
         if (!apkUrl.startsWith("https://")) {
             showMessage("Update-Link ist nicht sicher")
             return
@@ -25,7 +31,7 @@ class EchoShiftInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                val updatesDir = File(activity.cacheDir, "updates")
+                val updatesDir = File(host.cacheDir, "updates")
                 if (!updatesDir.exists() && !updatesDir.mkdirs()) {
                     throw IllegalStateException("Update-Ordner konnte nicht erstellt werden")
                 }
@@ -43,34 +49,36 @@ class EchoShiftInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
                     apkFile.outputStream().use { output -> input.copyTo(output) }
                 }
                 if (apkFile.length() < 1024L) throw IllegalStateException("APK-Datei ist unvollständig")
-                runOnHostThread { launchInstaller(apkFile) }
+                host.runOnUiThread { launchInstaller(host, apkFile) }
             } catch (error: Exception) {
-                runOnHostThread { showMessage("APK-Update fehlgeschlagen: ${error.message ?: "unbekannter Fehler"}") }
+                val message = "APK-Update fehlgeschlagen: ${error.message ?: "unbekannter Fehler"}"
+                host.runOnUiThread { Toast.makeText(host, message, Toast.LENGTH_LONG).show() }
             } finally {
                 connection?.disconnect()
             }
         }.start()
     }
 
-    private fun launchInstaller(apkFile: File) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
+    private fun launchInstaller(host: Activity, apkFile: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !host.packageManager.canRequestPackageInstalls()) {
             val settingsIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${activity.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            activity.startActivity(settingsIntent)
+                Uri.parse("package:${host.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            host.startActivity(settingsIntent)
             showMessage("Bitte ECHO SHIFT erlauben, APKs zu installieren. Danach Update erneut starten.")
             return
         }
-        val apkUri = FileProvider.getUriForFile(activity,
-            "${activity.packageName}.echo.shift.fileprovider", apkFile)
+        val apkUri = FileProvider.getUriForFile(host,
+            "${host.packageName}.echo.shift.fileprovider", apkFile)
         val installIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(apkUri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        activity.startActivity(installIntent)
+        host.startActivity(installIntent)
     }
 
     private fun showMessage(message: String) {
-        runOnHostThread { Toast.makeText(activity, message, Toast.LENGTH_LONG).show() }
+        val host = activity ?: return
+        host.runOnUiThread { Toast.makeText(host, message, Toast.LENGTH_LONG).show() }
     }
 }
