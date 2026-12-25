@@ -183,6 +183,7 @@ func _build_player() -> void:
 	_box_at(player,"Right side skirt",Vector3(0.12,0.18,2.5),Vector3(1.08,-0.2,0),dark_mat)
 	var accent_mat := _emission_material(Color(0.0,0.72,1.0), 1.8)
 	_box_at(player,"Hood accent",Vector3(0.08,0.035,1.25),Vector3(0,0.29,-1.05),accent_mat)
+	_apply_car_appearance()
 
 func _build_rivals() -> void:
 	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
@@ -585,6 +586,9 @@ func _cycle_car() -> void:
 	selected_car = (selected_car + 1) % CAR_NAMES.size()
 	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
+	_apply_car_appearance()
+
+func _apply_car_appearance() -> void:
 	var body := player.get_node("Main body") as MeshInstance3D
 	var body_mesh := body.mesh as BoxMesh
 	var cabin := player.get_node("Cabin") as MeshInstance3D
@@ -593,7 +597,6 @@ func _cycle_car() -> void:
 	var spoiler_mesh := spoiler.mesh as BoxMesh
 	var body_material := body.material_override as StandardMaterial3D
 	body_material.albedo_color = CAR_COLORS[selected_car]
-	# Each selectable car gets its own silhouette, not just a paint swap.
 	match selected_car:
 		0: # NEON GT: balanced street racer
 			body_mesh.size = Vector3(2.15, 0.55, 4.4)
