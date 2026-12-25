@@ -42,7 +42,7 @@ const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
 const CAR_ACCELERATION := [95.0, 88.0, 112.0]
 const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
 const CAR_STEERING := [1.0, 0.88, 1.15]
-const APP_VERSION := "1.0.6"
+const APP_VERSION := "1.0.8"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
@@ -259,25 +259,25 @@ func _build_hud() -> void:
 	finish_label = Label.new()
 	finish_label.anchor_left = 0.5
 	finish_label.anchor_right = 0.5
-	finish_label.anchor_top = 0.38
-	finish_label.anchor_bottom = 0.62
-	finish_label.offset_left = -260
-	finish_label.offset_right = 260
+	finish_label.anchor_top = 0.43
+	finish_label.anchor_bottom = 0.68
+	finish_label.offset_left = -280
+	finish_label.offset_right = 280
 	finish_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	finish_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	finish_label.add_theme_font_size_override("font_size", 42)
+	finish_label.add_theme_font_size_override("font_size", 32)
 	finish_label.text = ""
 	hud.add_child(finish_label)
 	restart_button = Button.new()
 	restart_button.text = "NOCHMAL FAHREN"
 	restart_button.anchor_left = 0.5
 	restart_button.anchor_right = 0.5
-	restart_button.anchor_top = 0.62
-	restart_button.anchor_bottom = 0.62
+	restart_button.anchor_top = 0.70
+	restart_button.anchor_bottom = 0.70
 	restart_button.offset_left = -125
 	restart_button.offset_right = 125
-	restart_button.offset_top = 12
-	restart_button.offset_bottom = 68
+	restart_button.offset_top = 10
+	restart_button.offset_bottom = 66
 	restart_button.add_theme_font_size_override("font_size", 22)
 	restart_button.visible = false
 	restart_button.pressed.connect(_restart_race)
