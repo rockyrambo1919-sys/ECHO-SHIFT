@@ -569,8 +569,34 @@ func _cycle_car() -> void:
 		return
 	selected_car = (selected_car + 1) % CAR_NAMES.size()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
-	var body_material := player.get_node("Main body").material_override as StandardMaterial3D
+	var body := player.get_node("Main body") as MeshInstance3D
+	var body_mesh := body.mesh as BoxMesh
+	var cabin := player.get_node("Cabin") as MeshInstance3D
+	var cabin_mesh := cabin.mesh as BoxMesh
+	var spoiler := player.get_node("Rear spoiler") as MeshInstance3D
+	var spoiler_mesh := spoiler.mesh as BoxMesh
+	var body_material := body.material_override as StandardMaterial3D
 	body_material.albedo_color = CAR_COLORS[selected_car]
+	# Each selectable car gets its own silhouette, not just a paint swap.
+	match selected_car:
+		0: # NEON GT: balanced street racer
+			body_mesh.size = Vector3(2.15, 0.55, 4.4)
+			cabin_mesh.size = Vector3(1.55, 0.65, 2.0)
+			cabin.position = Vector3(0, 0.52, -0.25)
+			spoiler_mesh.size = Vector3(2.05, 0.12, 0.48)
+			spoiler.position = Vector3(0, 0.82, 1.72)
+		1: # VORTEX: wider, lower, long-bodied speed machine
+			body_mesh.size = Vector3(2.3, 0.42, 4.85)
+			cabin_mesh.size = Vector3(1.62, 0.48, 1.72)
+			cabin.position = Vector3(0, 0.43, -0.42)
+			spoiler_mesh.size = Vector3(2.3, 0.16, 0.62)
+			spoiler.position = Vector3(0, 0.72, 1.9)
+		2: # PHANTOM: compact coupe with a taller canopy
+			body_mesh.size = Vector3(1.98, 0.68, 4.05)
+			cabin_mesh.size = Vector3(1.48, 0.82, 1.88)
+			cabin.position = Vector3(0, 0.65, -0.18)
+			spoiler_mesh.size = Vector3(1.72, 0.1, 0.38)
+			spoiler.position = Vector3(0, 0.96, 1.58)
 
 func _restart_race() -> void:
 	race_finished = false
