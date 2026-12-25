@@ -378,6 +378,28 @@ func _build_rivals() -> void:
 		for side in [-1.0, 1.0]:
 			for wz in [-1.25, 1.25]:
 				_box_at(rival, "Wheel", Vector3(0.3, 0.72, 0.72), Vector3(side * 1.02, -0.06, wz), glass)
+		var aero := _material(Color(0.012, 0.022, 0.038), 0.82)
+		var accent := _emission_material(colors[i].lightened(0.25), 2.0)
+		if i == 0:
+			# Rival one: low, wide GT silhouette with a pronounced rear wing.
+			_box_at(rival, "GT front splitter", Vector3(2.35, 0.12, 0.52), Vector3(0, -0.22, -2.05), aero)
+			_box_at(rival, "GT rear wing", Vector3(2.25, 0.14, 0.5), Vector3(0, 0.92, 1.72), aero)
+			_box_at(rival, "GT wing support L", Vector3(0.1, 0.42, 0.12), Vector3(-0.72, 0.68, 1.72), aero)
+			_box_at(rival, "GT wing support R", Vector3(0.1, 0.42, 0.12), Vector3(0.72, 0.68, 1.72), aero)
+		elif i == 1:
+			# Rival two: raised rally-style intake and broad side pods.
+			_box_at(rival, "Rally roof intake", Vector3(0.72, 0.28, 0.82), Vector3(0, 0.88, -0.18), aero)
+			_box_at(rival, "Rally side pod L", Vector3(0.22, 0.38, 2.35), Vector3(-1.08, -0.02, 0.05), paint)
+			_box_at(rival, "Rally side pod R", Vector3(0.22, 0.38, 2.35), Vector3(1.08, -0.02, 0.05), paint)
+			_box_at(rival, "Rally rear bar", Vector3(1.8, 0.16, 0.3), Vector3(0, 0.55, 1.75), aero)
+		else:
+			# Rival three: sharp prototype nose, fins and a tall central spine.
+			_box_at(rival, "Prototype nose", Vector3(1.45, 0.22, 1.15), Vector3(0, -0.12, -1.78), paint)
+			_box_at(rival, "Prototype spine", Vector3(0.22, 0.34, 2.65), Vector3(0, 0.82, 0.05), aero)
+			_box_at(rival, "Prototype fin L", Vector3(0.12, 0.55, 1.5), Vector3(-0.92, 0.25, 0.55), accent)
+			_box_at(rival, "Prototype fin R", Vector3(0.12, 0.55, 1.5), Vector3(0.92, 0.25, 0.55), accent)
+		_box_at(rival, "Rival headlight L", Vector3(0.42, 0.09, 0.08), Vector3(-0.62, 0.08, -2.08), accent)
+		_box_at(rival, "Rival headlight R", Vector3(0.42, 0.09, 0.08), Vector3(0.62, 0.08, -2.08), accent)
 		rivals.append(rival)
 
 func _build_finish_gate() -> void:
