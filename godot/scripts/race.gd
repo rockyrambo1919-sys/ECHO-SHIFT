@@ -46,6 +46,7 @@ var countdown_remaining := 0.0
 var countdown_go_shown := false
 var update_status: Label
 var update_request: HTTPRequest
+var apk_installer: ApkInstaller
 var restart_button: Button
 var start_button: Button
 var race_started := false
@@ -97,6 +98,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_setup_updater()
+	apk_installer = ApkInstaller.new()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _load_selected_car() -> void:
@@ -761,6 +763,18 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 				installed_version = saved_version
 	if not _is_newer_version(remote_version, installed_version):
 		update_status.text = "Du hast die aktuelle Version"
+		return
+	# Prefer a complete Android package update when the release manifest provides one.
+	# The content-pack updater remains available for platforms/builds without an APK URL.
+	var apk_url := str(parsed.get("apk_url", ""))
+	if OS.has_feature("android") and not apk_url.is_empty():
+		if apk_installer != null and apk_installer.is_available():
+			update_status.text = "Lade Android-Update " + remote_version + " ..."
+			if apk_installer.download_and_install(apk_url):
+				return
+			update_status.text = "APK-Update konnte nicht gestartet werden"
+			return
+		update_status.text = "Android-Update ist in dieser Version nicht verfügbar"
 		return
 	update_status.text = "Lade Spielinhalte " + remote_version + " ..."
 	var download := HTTPRequest.new()
