@@ -15,6 +15,7 @@ var player: CharacterBody3D
 var camera_rig: Node3D
 var race_camera: Camera3D
 var world_environment: WorldEnvironment
+var track_scenery_root: Node3D
 var speed := 0.0
 var race_distance := 0.0
 var nitro := 100.0
@@ -130,6 +131,7 @@ func _cycle_track() -> void:
 	_save_selected_track()
 	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
 	_apply_track_theme()
+	_rebuild_track_scenery()
 
 func _load_best_time() -> void:
 	if not FileAccess.file_exists(BEST_TIME_FILE):
@@ -229,6 +231,9 @@ func _build_world() -> void:
 	_box("Center lane markers", Vector3(0.18, 0.04, ROAD_LENGTH - 24.0), Vector3(0, -0.255, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow L", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(-8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow R", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
+	track_scenery_root = Node3D.new()
+	track_scenery_root.name = "TrackScenery"
+	add_child(track_scenery_root)
 	for z in range(0, int(ROAD_LENGTH), 240):
 		if selected_track == 0:
 			_build_city_block(float(z))
@@ -262,19 +267,33 @@ func _apply_track_theme() -> void:
 		if marker != null:
 			marker.material_override = glow_material
 
+func _rebuild_track_scenery() -> void:
+	if track_scenery_root != null:
+		track_scenery_root.queue_free()
+	track_scenery_root = Node3D.new()
+	track_scenery_root.name = "TrackScenery"
+	add_child(track_scenery_root)
+	for z in range(0, int(ROAD_LENGTH), 240):
+		if selected_track == 0:
+			_build_city_block(float(z))
+			if z % 480 == 0:
+				_build_streetlights(float(z))
+		else:
+			_build_track_scenery(float(z))
+
 func _build_track_scenery(z: float) -> void:
 	for side in [-1.0, 1.0]:
 		var x := float(side) * randf_range(19.0, 31.0)
 		if selected_track == 1:
 			var rock_mat := _material(Color(randf_range(0.28, 0.48), randf_range(0.13, 0.23), randf_range(0.055, 0.11)), 0.0)
-			var rock := _box("Desert rock", Vector3(randf_range(7.0, 13.0), randf_range(8.0, 22.0), randf_range(9.0, 17.0)), Vector3(x, 3.5, -z), rock_mat)
+			var rock := _box_at(track_scenery_root, "Desert rock", Vector3(randf_range(7.0, 13.0), randf_range(8.0, 22.0), randf_range(9.0, 17.0)), Vector3(x, 3.5, -z), rock_mat)
 			rock.rotation.y = randf_range(-0.4, 0.4)
 			var dune_mat := _material(Color(0.52, 0.32, 0.14), 0.0)
-			_box("Sand dune", Vector3(18.0, 2.0, 24.0), Vector3(x + side * 8.0, -0.15, -z - 18.0), dune_mat)
+			_box_at(track_scenery_root, "Sand dune", Vector3(18.0, 2.0, 24.0), Vector3(x + side * 8.0, -0.15, -z - 18.0), dune_mat)
 		else:
 			var trunk_mat := _material(Color(0.18, 0.24, 0.29), 0.0)
 			var ice_mat := _material(Color(0.58, 0.82, 0.94), 0.12)
-			_box("Frost tree trunk", Vector3(0.8, 5.0, 0.8), Vector3(x, 2.2, -z), trunk_mat)
+			_box_at(track_scenery_root, "Frost tree trunk", Vector3(0.8, 5.0, 0.8), Vector3(x, 2.2, -z), trunk_mat)
 			var crown := MeshInstance3D.new()
 			crown.name = "Frost tree crown"
 			var cone := CylinderMesh.new()
@@ -284,16 +303,16 @@ func _build_track_scenery(z: float) -> void:
 			crown.mesh = cone
 			crown.position = Vector3(x, 8.0, -z)
 			crown.material_override = ice_mat
-			add_child(crown)
+			track_scenery_root.add_child(crown)
 
 func _build_streetlights(z: float) -> void:
 	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
 	var lamp_mat := _emission_material(Color(0.12, 0.78, 1.0), 3.2)
 	for side in [-1.0, 1.0]:
 		var x: float = float(side) * 11.8
-		_box("Streetlight pole", Vector3(0.22, 8.5, 0.22), Vector3(x, 3.0, -z), pole_mat)
-		_box("Streetlight arm", Vector3(2.2, 0.18, 0.18), Vector3(x - side * 0.9, 7.1, -z), pole_mat)
-		_box("Neon streetlight", Vector3(1.25, 0.16, 0.48), Vector3(x - side * 1.65, 7.0, -z), lamp_mat)
+		_box_at(track_scenery_root, "Streetlight pole", Vector3(0.22, 8.5, 0.22), Vector3(x, 3.0, -z), pole_mat)
+		_box_at(track_scenery_root, "Streetlight arm", Vector3(2.2, 0.18, 0.18), Vector3(x - side * 0.9, 7.1, -z), pole_mat)
+		_box_at(track_scenery_root, "Neon streetlight", Vector3(1.25, 0.16, 0.48), Vector3(x - side * 1.65, 7.0, -z), lamp_mat)
 
 func _build_city_block(z: float) -> void:
 	for side in [-1.0, 1.0]:
@@ -302,10 +321,10 @@ func _build_city_block(z: float) -> void:
 		var d := randf_range(12.0, 25.0)
 		var x: float = float(side) * randf_range(18.0, 36.0)
 		var building_mat := _material(Color(randf_range(0.025,0.07), randf_range(0.035,0.08), randf_range(0.09,0.19)), 0.3)
-		_box("Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
+		_box_at(track_scenery_root, "Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
 		var glow := _emission_material([Color(0.0,0.65,1.0),Color(1.0,0.08,0.55),Color(0.55,0.2,1.0)].pick_random(), 1.5)
 		# One large illuminated facade panel instead of dozens of tiny meshes.
-		_box("Neon facade", Vector3(w * 0.62, h * 0.68, 0.08), Vector3(x, h * 0.52, -z - d / 2.0 - 0.06), glow)
+		_box_at(track_scenery_root, "Neon facade", Vector3(w * 0.62, h * 0.68, 0.08), Vector3(x, h * 0.52, -z - d / 2.0 - 0.06), glow)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
