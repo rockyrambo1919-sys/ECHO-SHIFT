@@ -358,9 +358,13 @@ func _physics_process(delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
 	if mobile_controls:
-		# Android: steer by tilting the phone; acceleration is automatic.
-		var tilt := Input.get_accelerometer().x - tilt_center
-		steering = clampf(tilt * 1.8, -1.0, 1.0)
+		# Android: touch buttons take priority; tilt remains available as fallback.
+		var touch_steering := Input.get_axis("steer_left", "steer_right")
+		if absf(touch_steering) > 0.05:
+			steering = touch_steering
+		else:
+			var tilt := Input.get_accelerometer().x - tilt_center
+			steering = clampf(tilt * 1.8, -1.0, 1.0)
 		throttle = 1.0
 	nitro_active = Input.is_action_pressed("nitro") and nitro > 0.5 and speed > 30
 	if nitro_active:
