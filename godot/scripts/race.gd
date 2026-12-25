@@ -4,6 +4,7 @@ const ROAD_LENGTH := 900.0
 const SEGMENT_LENGTH := 30.0
 const ROAD_WIDTH := 18.0
 const FINISH_Z := -820.0
+const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
 
 var player: CharacterBody3D
 var camera_rig: Node3D
@@ -16,6 +17,8 @@ var hud: CanvasLayer
 var speed_label: Label
 var distance_label: Label
 var timer_label: Label
+var best_time_label: Label
+var best_time := 0.0
 var nitro_bar: ProgressBar
 var tilt_center := 0.0
 var mobile_controls := false
@@ -50,6 +53,7 @@ func _ready() -> void:
 	mobile_controls = OS.has_feature("mobile")
 	if mobile_controls:
 		tilt_center = Input.get_accelerometer().x
+	_load_best_time()
 	_build_world()
 	_build_player()
 	_build_rivals()
@@ -59,6 +63,24 @@ func _ready() -> void:
 	_build_hud()
 	_setup_updater()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+func _load_best_time() -> void:
+	if not FileAccess.file_exists(BEST_TIME_FILE):
+		return
+	var file := FileAccess.open(BEST_TIME_FILE, FileAccess.READ)
+	if file != null:
+		best_time = maxf(0.0, file.get_as_text().strip_edges().to_float())
+
+func _save_best_time() -> void:
+	var file := FileAccess.open(BEST_TIME_FILE, FileAccess.WRITE)
+	if file != null:
+		file.store_string(str(best_time))
+		file.close()
+
+func _format_race_time(time_value: float) -> String:
+	var minutes := int(time_value) / 60
+	var seconds := fmod(time_value, 60.0)
+	return "%02d:%05.2f" % [minutes, seconds]
 
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
@@ -111,7 +133,7 @@ func _build_city_block(z: float) -> void:
 		var h := randf_range(14.0, 55.0)
 		var w := randf_range(8.0, 19.0)
 		var d := randf_range(12.0, 25.0)
-		var x: float = side * randf_range(18.0, 36.0)
+		var x := side * randf_range(18.0, 36.0)
 		var building_mat := _material(Color(randf_range(0.025,0.07), randf_range(0.035,0.08), randf_range(0.09,0.19)), 0.3)
 		_box("Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
 		var glow := _emission_material([Color(0.0,0.65,1.0),Color(1.0,0.08,0.55),Color(0.55,0.2,1.0)].pick_random(), 1.5)
@@ -194,7 +216,7 @@ func _build_hud() -> void:
 	add_child(hud)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(24,20)
-	panel.custom_minimum_size = Vector2(250,105)
+	panel.custom_minimum_size = Vector2(250,125)
 	hud.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
@@ -208,6 +230,10 @@ func _build_hud() -> void:
 	timer_label = Label.new()
 	timer_label.text = "ZEIT  /  00:00.00"
 	stack.add_child(timer_label)
+	best_time_label = Label.new()
+	best_time_label.text = "BESTZEIT  /  " + (_format_race_time(best_time) if best_time > 0.0 else "--:--.--")
+	best_time_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.24))
+	stack.add_child(best_time_label)
 	nitro_bar = ProgressBar.new()
 	nitro_bar.max_value = 100
 	nitro_bar.value = 100
@@ -494,18 +520,20 @@ func _physics_process(delta: float) -> void:
 	if player.position.z <= FINISH_Z:
 		race_finished = true
 		speed = 0.0
-		var result_minutes := int(race_time) / 60
-		var result_seconds := fmod(race_time, 60.0)
-		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %02d:%05.2f" % [result_minutes, result_seconds]
+		var new_record := best_time <= 0.0 or race_time < best_time
+		if new_record:
+			best_time = race_time
+			_save_best_time()
+			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
+		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
+		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s" % [_format_race_time(race_time), result_text]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x * 0.3, 0.0, player.global_position.z), delta * 3.0)
 	race_camera.look_at(player.global_position + Vector3(0, 0.5, -30), Vector3.UP)
 	speed_label.text = "%03d KM/H" % int(speed)
 	distance_label.text = "ZIEL  /  %.0f%%" % clampf(race_distance / absf(FINISH_Z) * 100.0, 0.0, 100.0)
-	var minutes := int(race_time) / 60
-	var seconds := fmod(race_time, 60.0)
-	timer_label.text = "ZEIT  /  %02d:%05.2f" % [minutes, seconds]
+	timer_label.text = "ZEIT  /  " + _format_race_time(race_time)
 	nitro_bar.value = nitro
 
 func _material(color: Color, metallic: float) -> StandardMaterial3D:
