@@ -26,9 +26,33 @@ jobs:
           godot --headless --path godot --export-pack "Android" ../build/ECHO_SHIFT.pck
           test -s build/ECHO_SHIFT.pck
       - name: Publish downloadable content pack
+        id: publish_pack
         uses: softprops/action-gh-release@v2
         with:
           tag_name: content-${{ github.run_number }}
           name: ECHO SHIFT Content ${{ github.run_number }}
           make_latest: false
           files: build/ECHO_SHIFT.pck
+      - name: Update live content manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/$GH_REPO"
+          TAG="content-${{ github.run_number }}"
+          PACK_URL="https://github.com/$GH_REPO/releases/download/$TAG/ECHO_SHIFT.pck"
+          VERSION="1.0.9"
+          MANIFEST=$(jq -n --arg version "$VERSION" --arg pack_url "$PACK_URL" --arg notes "ECHO SHIFT Inhaltsupdate $VERSION" '{version:$version,pack_url:$pack_url,notes:$notes}')
+          CURRENT=$(curl --fail-with-body -sS "$API/contents/updates/latest.json?ref=godot-3d-engine" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json")
+          SHA=$(printf '%s' "$CURRENT" | jq -r '.sha')
+          test -n "$SHA" && test "$SHA" != "null"
+          ENCODED=$(printf '%s' "$MANIFEST" | base64 -w0)
+          curl --fail-with-body -sS -X PUT "$API/contents/updates/latest.json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n --arg message "Publish ECHO SHIFT content manifest $VERSION" --arg content "$ENCODED" --arg sha "$SHA" --arg branch "godot-3d-engine" '{message:$message,content:$content,sha:$sha,branch:$branch}')"
+          curl --fail --silent --show-error "$PACK_URL" -o /dev/null
