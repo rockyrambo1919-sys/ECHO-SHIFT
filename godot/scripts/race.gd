@@ -33,11 +33,13 @@ var checkpoint_label: Label
 var checkpoint_positions := [-205.0, -410.0, -615.0]
 var next_checkpoint := 0
 var countdown_label: Label
-var countdown_remaining := 3.0
+var countdown_remaining := 0.0
 var countdown_go_shown := false
 var update_status: Label
 var update_request: HTTPRequest
 var restart_button: Button
+var start_button: Button
+var race_started := false
 var selected_car := 0
 var car_select_button: Button
 const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
@@ -296,7 +298,7 @@ func _build_hud() -> void:
 	countdown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	countdown_label.add_theme_font_size_override("font_size", 76)
 	countdown_label.add_theme_color_override("font_color", Color(0.1, 0.9, 1.0))
-	countdown_label.text = "3"
+	countdown_label.text = "AUTO WÄHLEN"
 	hud.add_child(countdown_label)
 	finish_label = Label.new()
 	finish_label.anchor_left = 0.5
@@ -331,6 +333,13 @@ func _build_hud() -> void:
 	car_select_button.add_theme_font_size_override("font_size", 20)
 	car_select_button.pressed.connect(_cycle_car)
 	hud.add_child(car_select_button)
+	start_button = Button.new()
+	start_button.text = "START RENNEN"
+	start_button.position = Vector2(24, 238)
+	start_button.custom_minimum_size = Vector2(220, 54)
+	start_button.add_theme_font_size_override("font_size", 22)
+	start_button.pressed.connect(_start_race)
+	hud.add_child(start_button)
 	var update_button := Button.new()
 	update_button.text = "UPDATE PRÜFEN"
 	update_button.position = Vector2(-190, 22)
@@ -454,7 +463,7 @@ func _is_newer_version(remote: String, local: String) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
-	if race_finished:
+	if race_finished or not race_started:
 		return
 	if countdown_remaining > 0.0:
 		countdown_remaining -= delta
@@ -544,8 +553,9 @@ func _physics_process(delta: float) -> void:
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
 		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s" % [_format_race_time(race_time), result_text]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
-		restart_button.visible = true
-	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x * 0.3, 0.0, player.global_position.z), delta * 3.0)
+\t\trestart_button.visible = true
+\t\tstart_button.visible = false
+\tcamera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x * 0.3, 0.0, player.global_position.z), delta * 3.0)
 	race_camera.look_at(player.global_position + Vector3(0, 0.5, -30), Vector3.UP)
 	speed_label.text = "%03d KM/H" % int(speed)
 	distance_label.text = "ZIEL  /  %.0f%%" % clampf(race_distance / absf(FINISH_Z) * 100.0, 0.0, 100.0)
@@ -581,7 +591,7 @@ func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Materi
 	return node
 
 func _cycle_car() -> void:
-	if race_time > 0.0 or race_finished:
+	if race_started or race_finished:
 		return
 	selected_car = (selected_car + 1) % CAR_NAMES.size()
 	_save_selected_car()
@@ -617,11 +627,22 @@ func _apply_car_appearance() -> void:
 			spoiler_mesh.size = Vector3(1.72, 0.1, 0.38)
 			spoiler.position = Vector3(0, 0.96, 1.58)
 
-func _restart_race() -> void:
-	race_finished = false
+func _start_race() -> void:
+	if race_started or race_finished:
+		return
+	race_started = true
 	countdown_remaining = 3.0
 	countdown_go_shown = false
 	countdown_label.text = "3"
+	start_button.visible = false
+
+func _restart_race() -> void:
+	race_finished = false
+	race_started = false
+	countdown_remaining = 0.0
+	countdown_go_shown = false
+	countdown_label.text = "AUTO WÄHLEN"
+	start_button.visible = true
 	race_time = 0.0
 	timer_label.text = "ZEIT  /  00:00.00"
 	speed = 0.0
