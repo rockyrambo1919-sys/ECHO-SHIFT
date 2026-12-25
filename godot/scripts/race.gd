@@ -39,6 +39,8 @@ const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
 const CAR_COLORS := [Color(0.015, 0.72, 0.92), Color(1.0, 0.18, 0.08), Color(0.48, 0.22, 0.95)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
 const CAR_ACCELERATION := [95.0, 88.0, 112.0]
+const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
+const CAR_STEERING := [1.0, 0.88, 1.15]
 const APP_VERSION := "1.0.6"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
@@ -435,8 +437,8 @@ func _physics_process(delta: float) -> void:
 	var acceleration_rate := 160.0 if braking > 0 else CAR_ACCELERATION[selected_car]
 	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
-		speed = minf(285.0,speed+105.0*delta)
-	var next_x := player.position.x + steering * (4.8 + speed / 65.0) * delta
+		speed = minf(CAR_NITRO_LIMITS[selected_car],speed+105.0*delta)
+	var next_x := player.position.x + steering * (4.8 + speed / 65.0) * CAR_STEERING[selected_car] * delta
 	# Road-edge contact now has a real driving consequence instead of silently
 	# clamping the car: lose speed and get pushed back toward the racing line.
 	if absf(next_x) > 6.55:
