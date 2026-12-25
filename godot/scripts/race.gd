@@ -598,7 +598,8 @@ func _physics_process(delta: float) -> void:
 			_save_car_records()
 		_refresh_car_info()
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
-		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s\nKARRIERE-SIEGE: %d" % [_format_race_time(race_time), result_text, total_wins]
+		var car_result_text := "NEUE " + CAR_NAMES[selected_car] + "-BESTZEIT!" if car_record else CAR_NAMES[selected_car] + "-BESTZEIT: " + _format_race_time(car_best_times[selected_car])
+		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\nKARRIERE-SIEGE: %d" % [_format_race_time(race_time), result_text, car_result_text, total_wins]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 		start_button.visible = false
