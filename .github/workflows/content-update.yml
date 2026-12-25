@@ -34,7 +34,7 @@ jobs:
           make_latest: false
           files: build/ECHO_SHIFT.pck
       - name: Install manifest tools
-        run: apt-get update && apt-get install -y jq
+        run: apt-get update && apt-get install -y jq curl ca-certificates
       - name: Update live content manifest
         shell: bash
         env:
