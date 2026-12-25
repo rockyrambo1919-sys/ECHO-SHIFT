@@ -15,6 +15,7 @@ var nitro_active := false
 var hud: CanvasLayer
 var speed_label: Label
 var distance_label: Label
+var timer_label: Label
 var nitro_bar: ProgressBar
 var tilt_center := 0.0
 var mobile_controls := false
@@ -204,6 +205,9 @@ func _build_hud() -> void:
 	distance_label = Label.new()
 	distance_label.text = "SPRINT  /  0.0 KM"
 	stack.add_child(distance_label)
+	timer_label = Label.new()
+	timer_label.text = "ZEIT  /  00:00.00"
+	stack.add_child(timer_label)
 	nitro_bar = ProgressBar.new()
 	nitro_bar.max_value = 100
 	nitro_bar.value = 100
@@ -484,6 +488,9 @@ func _physics_process(delta: float) -> void:
 	race_camera.look_at(player.global_position + Vector3(0, 0.5, -30), Vector3.UP)
 	speed_label.text = "%03d KM/H" % int(speed)
 	distance_label.text = "ZIEL  /  %.0f%%" % clampf(race_distance / absf(FINISH_Z) * 100.0, 0.0, 100.0)
+	var minutes := int(race_time) / 60
+	var seconds := fmod(race_time, 60.0)
+	timer_label.text = "ZEIT  /  %02d:%05.2f" % [minutes, seconds]
 	nitro_bar.value = nitro
 
 func _material(color: Color, metallic: float) -> StandardMaterial3D:
@@ -528,6 +535,7 @@ func _restart_race() -> void:
 	countdown_go_shown = false
 	countdown_label.text = "3"
 	race_time = 0.0
+	timer_label.text = "ZEIT  /  00:00.00"
 	speed = 0.0
 	race_distance = 0.0
 	next_checkpoint = 0
