@@ -42,6 +42,7 @@ var start_button: Button
 var race_started := false
 var selected_car := 0
 var car_select_button: Button
+var car_info_label: Label
 const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
 const CAR_COLORS := [Color(0.015, 0.72, 0.92), Color(1.0, 0.18, 0.08), Color(0.48, 0.22, 0.95)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
@@ -340,6 +341,13 @@ func _build_hud() -> void:
 	start_button.add_theme_font_size_override("font_size", 22)
 	start_button.pressed.connect(_start_race)
 	hud.add_child(start_button)
+	car_info_label = Label.new()
+	car_info_label.position = Vector2(24, 300)
+	car_info_label.custom_minimum_size = Vector2(270, 104)
+	car_info_label.add_theme_font_size_override("font_size", 17)
+	car_info_label.add_theme_color_override("font_color", Color(0.72, 0.9, 1.0))
+	hud.add_child(car_info_label)
+	_refresh_car_info()
 	var update_button := Button.new()
 	update_button.text = "UPDATE PRÜFEN"
 	update_button.position = Vector2(-190, 22)
@@ -597,6 +605,7 @@ func _cycle_car() -> void:
 	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	_apply_car_appearance()
+	_refresh_car_info()
 
 func _apply_car_appearance() -> void:
 	var body := player.get_node("Main body") as MeshInstance3D
@@ -626,6 +635,17 @@ func _apply_car_appearance() -> void:
 			cabin.position = Vector3(0, 0.65, -0.18)
 			spoiler_mesh.size = Vector3(1.72, 0.1, 0.38)
 			spoiler.position = Vector3(0, 0.96, 1.58)
+
+func _refresh_car_info() -> void:
+	if car_info_label == null:
+		return
+	var descriptions := [
+		"BALANCE • STRASSENRENNER",
+		"VORTEX • MAXIMALE ENDGESCHWINDIGKEIT",
+		"PHANTOM • AGILITÄT & BESCHLEUNIGUNG"
+	]
+	var handling := ["LENKUNG: AUSGEWOGEN", "LENKUNG: PRÄZISE", "LENKUNG: AGIL"]
+	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\\n" + descriptions[selected_car] + "\\nV-MAX: %d KM/H  •  NITRO: %d KM/H\\n%s" % [int(CAR_TOP_SPEEDS[selected_car]), int(CAR_NITRO_LIMITS[selected_car]), handling[selected_car]]
 
 func _start_race() -> void:
 	if race_started or race_finished:
