@@ -27,6 +27,7 @@ var update_status: Label
 var update_request: HTTPRequest
 var restart_button: Button
 const APP_VERSION := "1.0.6"
+const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
 func _ready() -> void:
@@ -301,7 +302,14 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 		update_status.text = "Update-Information ungültig"
 		return
 	var remote_version := str(parsed["version"])
-	if not _is_newer_version(remote_version, APP_VERSION):
+	var installed_version := APP_VERSION
+	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
+		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
+		if version_file != null:
+			var saved_version := version_file.get_as_text().strip_edges()
+			if _is_newer_version(saved_version, installed_version):
+				installed_version = saved_version
+	if not _is_newer_version(remote_version, installed_version):
 		update_status.text = "Du hast die aktuelle Version"
 		return
 	update_status.text = "Lade Spielinhalte " + remote_version + " ..."
@@ -316,6 +324,10 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 			return
 		var pack_path := ProjectSettings.globalize_path("user://echo_shift_update.pck")
 		if ProjectSettings.load_resource_pack(pack_path, true):
+			var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.WRITE)
+			if version_file != null:
+				version_file.store_string(remote_version)
+				version_file.close()
 			update_status.text = "Spielinhalte aktualisiert – Neustart empfohlen"
 		else:
 			update_status.text = "Update-Datei konnte nicht geladen werden"
