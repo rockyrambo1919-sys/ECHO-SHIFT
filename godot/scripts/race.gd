@@ -24,6 +24,9 @@ var race_time := 0.0
 var race_finished := false
 var collision_cooldown := 0.0
 var finish_label: Label
+var countdown_label: Label
+var countdown_remaining := 3.0
+var countdown_go_shown := false
 var update_status: Label
 var update_request: HTTPRequest
 var restart_button: Button
@@ -211,6 +214,19 @@ func _build_hud() -> void:
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.text = "LENKEN MIT TASTEN ODER NEIGEN   •   GAS AUTOMATISCH"
 	hud.add_child(help)
+	countdown_label = Label.new()
+	countdown_label.anchor_left = 0.5
+	countdown_label.anchor_right = 0.5
+	countdown_label.anchor_top = 0.28
+	countdown_label.anchor_bottom = 0.52
+	countdown_label.offset_left = -180
+	countdown_label.offset_right = 180
+	countdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	countdown_label.add_theme_font_size_override("font_size", 76)
+	countdown_label.add_theme_color_override("font_color", Color(0.1, 0.9, 1.0))
+	countdown_label.text = "3"
+	hud.add_child(countdown_label)
 	finish_label = Label.new()
 	finish_label.anchor_left = 0.5
 	finish_label.anchor_right = 0.5
@@ -354,6 +370,14 @@ func _is_newer_version(remote: String, local: String) -> bool:
 func _physics_process(delta: float) -> void:
 	if race_finished:
 		return
+	if countdown_remaining > 0.0:
+		countdown_remaining -= delta
+		var count_value := ceili(countdown_remaining)
+		countdown_label.text = str(count_value) if count_value > 0 else "LOS!"
+		return
+	if not countdown_go_shown:
+		countdown_go_shown = true
+		countdown_label.text = ""
 	race_time += delta
 	collision_cooldown = maxf(0.0, collision_cooldown - delta)
 	var steering := Input.get_axis("steer_left","steer_right")
@@ -454,6 +478,9 @@ func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Materi
 
 func _restart_race() -> void:
 	race_finished = false
+	countdown_remaining = 3.0
+	countdown_go_shown = false
+	countdown_label.text = "3"
 	race_time = 0.0
 	speed = 0.0
 	race_distance = 0.0
