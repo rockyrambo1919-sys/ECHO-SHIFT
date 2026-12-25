@@ -553,8 +553,8 @@ func _physics_process(delta: float) -> void:
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
 		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s" % [_format_race_time(race_time), result_text]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
-\t\trestart_button.visible = true
-\t\tstart_button.visible = false
+		restart_button.visible = true
+		start_button.visible = false
 \tcamera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x * 0.3, 0.0, player.global_position.z), delta * 3.0)
 	race_camera.look_at(player.global_position + Vector3(0, 0.5, -30), Vector3.UP)
 	speed_label.text = "%03d KM/H" % int(speed)
