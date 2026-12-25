@@ -35,7 +35,7 @@ jobs:
       - name: Install download tools
         run: |
           apt-get update
-          apt-get install -y curl unzip jq
+          apt-get install -y curl unzip jq python3
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
