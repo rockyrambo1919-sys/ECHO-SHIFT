@@ -463,7 +463,14 @@ func _physics_process(delta: float) -> void:
 		# Opponents weave gently and use different pace profiles.
 		var pace: float = [178.0, 205.0, 190.0][i]
 		var weave := sin(race_time * (0.72 + float(i) * 0.13) + float(i) * 2.1) * 1.15
-		rival.position.x = clampf(rival_base_x[i] + weave, -6.0, 6.0)
+		var desired_lane_x: float = rival_base_x[i] + weave
+		# Rivals try to avoid the player when approaching in the same lane.
+		var longitudinal_gap: float = rival.position.z - player.position.z
+		if absf(longitudinal_gap) < 22.0 and absf(desired_lane_x - player.position.x) < 3.1:
+			var escape_direction: float = -1.0 if player.position.x >= 0.0 else 1.0
+			desired_lane_x = escape_direction * 5.2
+		# Smooth lane changes make opponent movement readable on touch screens.
+		rival.position.x = move_toward(rival.position.x, clampf(desired_lane_x, -6.0, 6.0), 3.4 * delta)
 		rival.position.z -= (pace / 3.6) * delta
 		# Recycle opponents after they have fallen well behind the player.
 		if rival.position.z > player.position.z + 48.0:
