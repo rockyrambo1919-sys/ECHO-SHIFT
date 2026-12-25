@@ -592,7 +592,7 @@ func _physics_process(delta: float) -> void:
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
 		_save_career_stats()
-		var car_record := car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
+		var car_record: bool = car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
 		if car_record:
 			car_best_times[selected_car] = race_time
 			_save_car_records()
