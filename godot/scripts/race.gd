@@ -438,11 +438,11 @@ func _physics_process(delta: float) -> void:
 		target_speed = 45.0
 	elif throttle > 0:
 		target_speed = CAR_TOP_SPEEDS[selected_car]
-	var acceleration_rate := 160.0 if braking > 0 else CAR_ACCELERATION[selected_car]
+	var acceleration_rate: float = 160.0 if braking > 0 else float(CAR_ACCELERATION[selected_car])
 	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
 		speed = minf(CAR_NITRO_LIMITS[selected_car],speed+105.0*delta)
-	var next_x := player.position.x + steering * (4.8 + speed / 65.0) * CAR_STEERING[selected_car] * delta
+	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * float(CAR_STEERING[selected_car]) * delta
 	# Road-edge contact now has a real driving consequence instead of silently
 	# clamping the car: lose speed and get pushed back toward the racing line.
 	if absf(next_x) > 6.55:
