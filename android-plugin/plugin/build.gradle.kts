@@ -15,6 +15,6 @@ android {
 }
 
 dependencies {
-    implementation("org.godotengine:godot:4.3.stable")
+    implementation("org.godotengine:godot:4.3.0.stable")
     implementation("androidx.core:core-ktx:1.13.1")
 }
