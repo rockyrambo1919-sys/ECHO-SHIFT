@@ -217,8 +217,8 @@ func _build_world() -> void:
 	add_child(sun)
 
 	var road_mat := _material(TRACK_ROAD_COLORS[selected_track], 0.15)
-	var shoulder_color := [Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track]
-	var ground_color := [Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track]
+	var shoulder_color: Color = [Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track]
+	var ground_color: Color = [Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track]
 	var shoulder_mat := _material(shoulder_color, 0.25)
 	var line_mat := _emission_material(TRACK_GLOW_COLORS[selected_track], 2.2)
 	var ground_mat := _material(ground_color, 0.0)
@@ -251,7 +251,7 @@ func _apply_track_theme() -> void:
 	var ground := get_node_or_null("Ground") as MeshInstance3D
 	var left_shoulder := get_node_or_null("Left shoulder") as MeshInstance3D
 	var right_shoulder := get_node_or_null("Right shoulder") as MeshInstance3D
-	var glow_color := TRACK_GLOW_COLORS[selected_track]
+	var glow_color: Color = TRACK_GLOW_COLORS[selected_track]
 	if road != null:
 		road.material_override = _material(TRACK_ROAD_COLORS[selected_track], 0.15)
 	if ground != null:
