@@ -460,7 +460,9 @@ func _physics_process(delta: float) -> void:
 	if player.position.z <= FINISH_Z:
 		race_finished = true
 		speed = 0.0
-		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET"
+		var result_minutes := int(race_time) / 60
+		var result_seconds := fmod(race_time, 60.0)
+		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %02d:%05.2f" % [result_minutes, result_seconds]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 	camera_rig.global_position = camera_rig.global_position.lerp(Vector3(player.global_position.x * 0.3, 0.0, player.global_position.z), delta * 3.0)
