@@ -342,7 +342,7 @@ func _build_hud() -> void:
 	finish_label.offset_right = 280
 	finish_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	finish_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	finish_label.add_theme_font_size_override("font_size", 32)
+	finish_label.add_theme_font_size_override("font_size", 24)
 	finish_label.text = ""
 	hud.add_child(finish_label)
 	restart_button = Button.new()
@@ -374,8 +374,14 @@ func _build_hud() -> void:
 	start_button.pressed.connect(_start_race)
 	hud.add_child(start_button)
 	car_info_label = Label.new()
-	car_info_label.position = Vector2(24, 300)
-	car_info_label.custom_minimum_size = Vector2(270, 104)
+	car_info_label.anchor_left = 1.0
+	car_info_label.anchor_right = 1.0
+	car_info_label.position = Vector2(-300, 120)
+	car_info_label.offset_left = -300
+	car_info_label.offset_top = 120
+	car_info_label.offset_right = -24
+	car_info_label.offset_bottom = 280
+	car_info_label.custom_minimum_size = Vector2(276, 160)
 	car_info_label.add_theme_font_size_override("font_size", 17)
 	car_info_label.add_theme_color_override("font_color", Color(0.72, 0.9, 1.0))
 	hud.add_child(car_info_label)
