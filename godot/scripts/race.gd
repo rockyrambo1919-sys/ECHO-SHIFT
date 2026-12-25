@@ -133,7 +133,7 @@ func _build_city_block(z: float) -> void:
 		var h := randf_range(14.0, 55.0)
 		var w := randf_range(8.0, 19.0)
 		var d := randf_range(12.0, 25.0)
-		var x := side * randf_range(18.0, 36.0)
+		var x: float = float(side) * randf_range(18.0, 36.0)
 		var building_mat := _material(Color(randf_range(0.025,0.07), randf_range(0.035,0.08), randf_range(0.09,0.19)), 0.3)
 		_box("Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
 		var glow := _emission_material([Color(0.0,0.65,1.0),Color(1.0,0.08,0.55),Color(0.55,0.2,1.0)].pick_random(), 1.5)
