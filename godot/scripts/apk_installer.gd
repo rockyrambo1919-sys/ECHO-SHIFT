@@ -11,8 +11,10 @@ func _init() -> void:
 func is_available() -> bool:
     return _plugin != null
 
-func download_and_install(apk_url: String) -> bool:
+func download_and_install(apk_url: String, expected_sha256: String) -> bool:
     if _plugin == null or not apk_url.begins_with("https://"):
         return false
-    _plugin.downloadAndInstallApk(apk_url)
+    if expected_sha256.length() != 64 or not expected_sha256.is_valid_hex_number(false):
+        return false
+    _plugin.downloadAndInstallApk(apk_url, expected_sha256.to_lower())
     return true
