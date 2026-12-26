@@ -408,16 +408,37 @@ func _build_sculpted_body(parent: Node3D, paint: StandardMaterial3D) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Each station is (longitudinal position, half-width, upper body height).
-	var stations: Array[Vector3] = [
-		Vector3(-2.16, 0.72, 0.16),
-		Vector3(-1.82, 0.91, 0.30),
-		Vector3(-1.18, 1.02, 0.37),
-		Vector3(-0.35, 1.055, 0.40),
-		Vector3(0.72, 1.04, 0.39),
-		Vector3(1.48, 0.98, 0.34),
-		Vector3(1.92, 0.88, 0.27),
-		Vector3(2.16, 0.70, 0.18)
-	]
+	# The three garage cars now use different body proportions, not only different paint.
+	var stations: Array[Vector3] = []
+	match selected_car:
+		0: # NEON GT: balanced, tapered street racer
+			stations = [
+				Vector3(-2.16, 0.72, 0.16), Vector3(-1.82, 0.91, 0.30),
+				Vector3(-1.18, 1.02, 0.37), Vector3(-0.35, 1.055, 0.40),
+				Vector3(0.72, 1.04, 0.39), Vector3(1.48, 0.98, 0.34),
+				Vector3(1.92, 0.88, 0.27), Vector3(2.16, 0.70, 0.18)
+			]
+		1: # VORTEX: longer and wider low-slung supercar
+			stations = [
+				Vector3(-2.42, 0.76, 0.13), Vector3(-2.02, 0.98, 0.25),
+				Vector3(-1.32, 1.12, 0.31), Vector3(-0.42, 1.15, 0.33),
+				Vector3(0.82, 1.14, 0.32), Vector3(1.72, 1.08, 0.29),
+				Vector3(2.16, 0.96, 0.23), Vector3(2.42, 0.78, 0.15)
+			]
+		2: # PHANTOM: shorter, narrower coupe with raised shoulders
+			stations = [
+				Vector3(-1.98, 0.68, 0.18), Vector3(-1.68, 0.84, 0.32),
+				Vector3(-1.08, 0.94, 0.43), Vector3(-0.28, 0.98, 0.46),
+				Vector3(0.62, 0.96, 0.44), Vector3(1.28, 0.91, 0.39),
+				Vector3(1.72, 0.80, 0.30), Vector3(1.98, 0.66, 0.19)
+			]
+		_:
+			stations = [
+				Vector3(-2.16, 0.72, 0.16), Vector3(-1.82, 0.91, 0.30),
+				Vector3(-1.18, 1.02, 0.37), Vector3(-0.35, 1.055, 0.40),
+				Vector3(0.72, 1.04, 0.39), Vector3(1.48, 0.98, 0.34),
+				Vector3(1.92, 0.88, 0.27), Vector3(2.16, 0.70, 0.18)
+			]
 	var rings: Array = []
 	for station in stations:
 		var z: float = station.x
