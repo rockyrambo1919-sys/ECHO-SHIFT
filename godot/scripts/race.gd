@@ -568,7 +568,9 @@ func _build_rivals() -> void:
 		var aero := _material(Color(0.01, 0.018, 0.03), 0.86)
 		var trim := _material(Color(0.5, 0.58, 0.66), 0.9)
 		var glow := _emission_material(colors[i].lightened(0.3), 2.5)
-		_box_at(rival, "Body", Vector3(1.98, 0.48, 4.15), Vector3.ZERO, paint)
+		_build_sculpted_body(rival, paint)
+		var rival_body := rival.get_node("Sculpted tapered GT body") as MeshInstance3D
+		rival_body.name = "Sculpted rival body"
 		_box_at(rival, "Cabin", Vector3(1.42, 0.58, 1.82), Vector3(0, 0.48, -0.2), glass)
 		_box_at(rival, "Hood", Vector3(1.72, 0.14, 1.3), Vector3(0, 0.28, -1.25), paint)
 		_box_at(rival, "Front splitter", Vector3(2.18, 0.1, 0.42), Vector3(0, -0.24, -2.02), aero)
