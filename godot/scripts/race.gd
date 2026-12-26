@@ -389,8 +389,8 @@ func _build_player() -> void:
 	_build_headlamp(player, "Headlight L", -0.65, -2.13, headlight)
 	_build_headlamp(player, "Headlight R", 0.65, -2.13, headlight)
 	_build_rear_lightbar(player, rear_light, 1.55, 2.19)
-	_box_at(player, "Exhaust L", Vector3(0.22, 0.16, 0.18), Vector3(-0.62, -0.12, 2.22), chrome)
-	_box_at(player, "Exhaust R", Vector3(0.22, 0.16, 0.18), Vector3(0.62, -0.12, 2.22), chrome)
+	_build_exhaust_tip(player, -0.62, 2.22, chrome, dark)
+	_build_exhaust_tip(player, 0.62, 2.22, chrome, dark)
 	_box_at(player, "Rear spoiler", Vector3(2.08, 0.12, 0.42), Vector3(0, 0.91, 1.72), carbon)
 	_box_at(player, "Spoiler support L", Vector3(0.1, 0.42, 0.12), Vector3(-0.72, 0.68, 1.72), carbon)
 	_box_at(player, "Spoiler support R", Vector3(0.1, 0.42, 0.12), Vector3(0.72, 0.68, 1.72), carbon)
@@ -553,6 +553,33 @@ func _build_detailed_wheel(parent: Node3D, x: float, z: float, tire_mat: Materia
 	caliper.position = Vector3(x + signf(x) * 0.205, 0.13, z - 0.18)
 	caliper.material_override = brake_mat
 	parent.add_child(caliper)
+
+
+func _build_exhaust_tip(parent: Node3D, x: float, z: float, metal: Material, inner: Material) -> void:
+	var rim := MeshInstance3D.new()
+	rim.name = "Machined exhaust outlet"
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.115
+	tube.bottom_radius = 0.14
+	tube.height = 0.2
+	tube.radial_segments = 20
+	rim.mesh = tube
+	rim.position = Vector3(x, -0.12, z)
+	rim.rotation.x = PI / 2.0
+	rim.material_override = metal
+	parent.add_child(rim)
+	var core := MeshInstance3D.new()
+	core.name = "Dark exhaust bore"
+	var bore := CylinderMesh.new()
+	bore.top_radius = 0.082
+	bore.bottom_radius = 0.082
+	bore.height = 0.012
+	bore.radial_segments = 20
+	core.mesh = bore
+	core.position = Vector3(x, -0.12, z - 0.105)
+	core.rotation.x = PI / 2.0
+	core.material_override = inner
+	parent.add_child(core)
 
 func _build_rear_lightbar(parent: Node3D, glow: Material, width: float, z: float) -> void:
 	var lamp := MeshInstance3D.new()
