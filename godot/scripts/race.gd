@@ -76,7 +76,8 @@ const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
 const CAR_ACCELERATION := [95.0, 88.0, 112.0]
 const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
 const CAR_STEERING := [1.0, 0.88, 1.15]
-const APP_VERSION := "1.1.1"
+const APP_VERSION := "1.2.0"
+const CONTENT_VERSION := "1.1.1"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
@@ -746,13 +747,8 @@ func _car_nitro_limit(index: int) -> float:
 	return float(CAR_NITRO_LIMITS[index]) + float(garage_nitro_levels[index]) * 12.0
 
 func _get_installed_version() -> String:
-	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
-		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
-		if version_file != null:
-			var saved_version := version_file.get_as_text().strip_edges()
-			if not saved_version.is_empty() and _is_newer_version(saved_version, APP_VERSION):
-				return saved_version
 	return APP_VERSION
+
 func _setup_updater() -> void:
 	update_request = HTTPRequest.new()
 	update_request.timeout = 25.0
@@ -772,37 +768,42 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 		update_status.text = "Update-Server nicht erreichbar"
 		return
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("version") or not parsed.has("pack_url"):
+	if typeof(parsed) != TYPE_DICTIONARY:
 		update_status.text = "Update-Information ungültig"
 		return
-	var remote_version := str(parsed["version"])
-	var installed_version := APP_VERSION
-	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
-		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
-		if version_file != null:
-			var saved_version := version_file.get_as_text().strip_edges()
-			if _is_newer_version(saved_version, installed_version):
-				installed_version = saved_version
-	if not _is_newer_version(remote_version, installed_version):
-		update_status.text = "Du hast die aktuelle Version"
-		return
-	# Android builds must receive a complete APK. A PCK cannot replace native
-	# code, export settings or installer components, so never report it as an
-	# Android app update.
+
+	var remote_app_version := str(parsed.get("app_version", parsed.get("version", ""))).strip_edges()
 	var apk_url := str(parsed.get("apk_url", "")).strip_edges()
-	if OS.has_feature("android"):
+	if OS.has_feature("android") and not remote_app_version.is_empty() and _is_newer_version(remote_app_version, APP_VERSION):
 		if apk_url.is_empty():
 			update_status.text = "Kein vollständiges Android-Update verfügbar"
 			return
 		if apk_installer == null or not apk_installer.is_available():
 			update_status.text = "Android-Installer ist nicht verfügbar"
 			return
-		update_status.text = "Lade Android-Update " + remote_version + " ..."
+		update_status.text = "Lade Android-Update " + remote_app_version + " ..."
 		if apk_installer.download_and_install(apk_url):
 			return
 		update_status.text = "APK-Update konnte nicht gestartet werden"
 		return
-	update_status.text = "Lade Spielinhalte " + remote_version + " ..."
+
+	var remote_content_version := str(parsed.get("content_version", parsed.get("version", ""))).strip_edges()
+	var pack_url := str(parsed.get("pack_url", "")).strip_edges()
+	if remote_content_version.is_empty() or pack_url.is_empty():
+		update_status.text = "Update-Information ungültig"
+		return
+	var installed_content_version := CONTENT_VERSION
+	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
+		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
+		if version_file != null:
+			var saved_version := version_file.get_as_text().strip_edges()
+			if not saved_version.is_empty() and _is_newer_version(saved_version, installed_content_version):
+				installed_content_version = saved_version
+	if not _is_newer_version(remote_content_version, installed_content_version):
+		update_status.text = "Du hast die aktuelle Version"
+		return
+
+	update_status.text = "Lade Spielinhalte " + remote_content_version + " ..."
 	var download := HTTPRequest.new()
 	download.timeout = 120.0
 	download.download_file = "user://echo_shift_update.pck"
@@ -816,14 +817,14 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 		if ProjectSettings.load_resource_pack(pack_path, true):
 			var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.WRITE)
 			if version_file != null:
-				version_file.store_string(remote_version)
+				version_file.store_string(remote_content_version)
 				version_file.close()
 			update_status.text = "Spielinhalte aktualisiert – Neustart empfohlen"
 		else:
 			update_status.text = "Update-Datei konnte nicht geladen werden"
 		download.queue_free()
 	)
-	var download_error := download.request(str(parsed["pack_url"]))
+	var download_error := download.request(pack_url)
 	if download_error != OK:
 		update_status.text = "Download konnte nicht gestartet werden"
 		download.queue_free()
