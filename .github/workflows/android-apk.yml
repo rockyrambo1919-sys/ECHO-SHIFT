@@ -167,12 +167,14 @@ jobs:
           OLD_MANIFEST=$(printf '%s' "$MANIFEST_CURRENT" | jq -r '.content' | base64 -d)
           CONTENT_VERSION=$(printf '%s' "$OLD_MANIFEST" | jq -r '.content_version // .version // "1.1.1"')
           PACK_URL=$(printf '%s' "$OLD_MANIFEST" | jq -r '.pack_url // ""')
+          APK_SHA256=$(sha256sum build/ECHO_SHIFT.apk | awk '{print $1}')
           NEW_MANIFEST=$(jq -n \
             --arg app_version "$ECHO_SHIFT_VERSION" \
             --arg apk_url "https://github.com/$GH_REPO/releases/download/$TAG/ECHO_SHIFT.apk" \
+            --arg apk_sha256 "$APK_SHA256" \
             --arg content_version "$CONTENT_VERSION" \
             --arg pack_url "$PACK_URL" \
-            '{app_version:$app_version,apk_url:$apk_url,content_version:$content_version,pack_url:$pack_url,notes:"ECHO SHIFT Android update"}')
+            '{app_version:$app_version,apk_url:$apk_url,apk_sha256:$apk_sha256,content_version:$content_version,pack_url:$pack_url,notes:"ECHO SHIFT Android update"}')
           ENCODED_MANIFEST=$(printf '%s' "$NEW_MANIFEST" | base64 -w 0)
           MANIFEST_BODY=$(jq -n --arg message "Publish ECHO SHIFT Android update $ECHO_SHIFT_VERSION" \
             --arg content "$ENCODED_MANIFEST" --arg sha "$MANIFEST_SHA" \
