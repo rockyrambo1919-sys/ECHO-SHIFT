@@ -1241,6 +1241,12 @@ func _apply_car_appearance() -> void:
 	var body := player.get_node("Sculpted tapered GT body") as MeshInstance3D
 	var cabin := player.get_node("Cabin") as MeshInstance3D
 	var cabin_mesh := cabin.mesh as BoxMesh
+	cabin.visible = false
+	var windshield_brow := player.get_node("Windshield brow") as MeshInstance3D
+	windshield_brow.visible = false
+	var rear_glass := player.get_node("Rear glass") as MeshInstance3D
+	rear_glass.visible = false
+	_build_rival_canopy(car_style_root, _material(Color(0.012, 0.055, 0.085), 0.92), selected_car)
 	var spoiler := player.get_node("Rear spoiler") as MeshInstance3D
 	var spoiler_mesh := spoiler.mesh as BoxMesh
 	var splitter := player.get_node("Front splitter") as MeshInstance3D
