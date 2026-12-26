@@ -441,6 +441,38 @@ func _build_detailed_wheel(parent: Node3D, x: float, z: float, tire_mat: Materia
 	hub.position = Vector3(x + signf(x) * 0.025, -0.02, z)
 	hub.material_override = brake_mat
 	parent.add_child(hub)
+	# Visible brake rotor, five alloy spokes and a contrasting brake caliper.
+	var rotor := MeshInstance3D.new()
+	rotor.name = "Ventilated brake rotor"
+	var rotor_mesh := CylinderMesh.new()
+	rotor_mesh.top_radius = 0.32
+	rotor_mesh.bottom_radius = 0.32
+	rotor_mesh.height = 0.045
+	rotor_mesh.radial_segments = 24
+	rotor.mesh = rotor_mesh
+	rotor.rotation.z = PI / 2.0
+	rotor.position = Vector3(x + signf(x) * 0.105, -0.02, z)
+	rotor.material_override = _material(Color(0.16, 0.19, 0.24), 0.78)
+	parent.add_child(rotor)
+	for spoke_index in range(5):
+		var angle := TAU * float(spoke_index) / 5.0
+		var spoke := MeshInstance3D.new()
+		spoke.name = "Alloy spoke %d" % (spoke_index + 1)
+		var spoke_mesh := BoxMesh.new()
+		spoke_mesh.size = Vector3(0.06, 0.25, 0.075)
+		spoke.mesh = spoke_mesh
+		spoke.rotation.x = angle
+		spoke.position = Vector3(x + signf(x) * 0.18, -0.02 + sin(angle) * 0.105, z + cos(angle) * 0.105)
+		spoke.material_override = rim_mat
+		parent.add_child(spoke)
+	var caliper := MeshInstance3D.new()
+	caliper.name = "Brake caliper"
+	var caliper_mesh := BoxMesh.new()
+	caliper_mesh.size = Vector3(0.09, 0.24, 0.13)
+	caliper.mesh = caliper_mesh
+	caliper.position = Vector3(x + signf(x) * 0.205, 0.13, z - 0.18)
+	caliper.material_override = brake_mat
+	parent.add_child(caliper)
 
 func _build_rivals() -> void:
 	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
