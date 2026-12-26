@@ -574,7 +574,7 @@ func _build_rivals() -> void:
 		_build_sculpted_body(rival, paint)
 		var rival_body := rival.get_node("Sculpted tapered GT body") as MeshInstance3D
 		rival_body.name = "Sculpted rival body"
-		_box_at(rival, "Cabin", Vector3(1.42, 0.58, 1.82), Vector3(0, 0.48, -0.2), glass)
+		_build_rival_canopy(rival, glass, i)
 		_box_at(rival, "Hood", Vector3(1.72, 0.14, 1.3), Vector3(0, 0.28, -1.25), paint)
 		_box_at(rival, "Front splitter", Vector3(2.18, 0.1, 0.42), Vector3(0, -0.24, -2.02), aero)
 		_box_at(rival, "Rear wing", Vector3(2.08, 0.13, 0.42), Vector3(0, 0.82, 1.7), aero)
@@ -591,6 +591,49 @@ func _build_rivals() -> void:
 			_box_at(rival, "Prototype spine", Vector3(0.18, 0.28, 2.35), Vector3(0, 0.82, 0.05), aero)
 		rivals.append(rival)
 	selected_car = player_car_selection
+
+
+func _build_rival_canopy(parent: Node3D, glass: StandardMaterial3D, design: int) -> void:
+	# A sloped, tapered glass canopy gives the AI cars a more recognisable roofline.
+	var stations: Array[Vector3]
+	match design:
+		0:
+			stations = [Vector3(-1.22, 0.62, 0.88), Vector3(-0.72, 0.76, 1.05), Vector3(0.55, 0.73, 1.02), Vector3(1.02, 0.58, 0.82)]
+		1:
+			stations = [Vector3(-1.34, 0.66, 0.78), Vector3(-0.86, 0.80, 0.94), Vector3(0.62, 0.78, 0.92), Vector3(1.16, 0.62, 0.76)]
+		_:
+			stations = [Vector3(-1.10, 0.60, 0.94), Vector3(-0.62, 0.74, 1.14), Vector3(0.48, 0.72, 1.12), Vector3(0.96, 0.56, 0.90)]
+	var rings: Array = []
+	for station in stations:
+		var z: float = station.x
+		var half_width: float = station.y
+		var roof_y: float = station.z
+		rings.append([
+			Vector3(-half_width, 0.38, z),
+			Vector3(-half_width * 0.72, roof_y, z + 0.08),
+			Vector3(half_width * 0.72, roof_y, z + 0.08),
+			Vector3(half_width, 0.38, z)
+		])
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for station_index in range(rings.size() - 1):
+		var front: Array = rings[station_index]
+		var rear: Array = rings[station_index + 1]
+		for edge_index in range(4):
+			var next_index := (edge_index + 1) % 4
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(front[next_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(rear[edge_index])
+	surface.generate_normals()
+	var canopy := MeshInstance3D.new()
+	canopy.name = "Sculpted rival canopy"
+	canopy.mesh = surface.commit()
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	canopy.material_override = glass
+	parent.add_child(canopy)
 
 func _build_finish_gate() -> void:
 	var gate_mat := _emission_material(Color(0.0, 0.9, 1.0), 3.0)
