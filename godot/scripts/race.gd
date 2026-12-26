@@ -76,8 +76,8 @@ const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
 const CAR_ACCELERATION := [95.0, 88.0, 112.0]
 const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
 const CAR_STEERING := [1.0, 0.88, 1.15]
-const APP_VERSION := "1.2.0"
-const CONTENT_VERSION := "1.1.1"
+const APP_VERSION := "1.2.1"
+const CONTENT_VERSION := "1.2.1"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
@@ -1232,8 +1232,10 @@ func _physics_process(delta: float) -> void:
 			_save_best_time()
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
-		garage_credits += 350
+		var race_reward := _calculate_race_reward()
+		garage_credits += race_reward
 		_save_garage_data()
+		_refresh_garage()
 		_save_career_stats()
 		var car_record: bool = car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
 		if car_record:
@@ -1242,7 +1244,7 @@ func _physics_process(delta: float) -> void:
 		_refresh_car_info()
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
 		var car_result_text: String = "NEUE " + CAR_NAMES[selected_car] + "-BESTZEIT!" if car_record else CAR_NAMES[selected_car] + "-BESTZEIT: " + _format_race_time(car_best_times[selected_car])
-		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\nKARRIERE-SIEGE: %d" % [_format_race_time(race_time), result_text, car_result_text, total_wins]
+		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\nBELOHNUNG: +%d CREDITS\nKARRIERE-SIEGE: %d" % [_format_race_time(race_time), result_text, car_result_text, race_reward, total_wins]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 		start_button.visible = false
@@ -1252,6 +1254,16 @@ func _physics_process(delta: float) -> void:
 	distance_label.text = "ZIEL  /  %.0f%%" % clampf(race_distance / absf(FINISH_Z) * 100.0, 0.0, 100.0)
 	timer_label.text = "ZEIT  /  " + _format_race_time(race_time)
 	nitro_bar.value = nitro
+
+func _calculate_race_reward() -> int:
+	var time_bonus := 0
+	if race_time <= 18.0:
+		time_bonus = 300
+	elif race_time <= 22.0:
+		time_bonus = 200
+	elif race_time <= 28.0:
+		time_bonus = 100
+	return 250 + next_checkpoint * 50 + time_bonus
 
 func _material(color: Color, metallic: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
