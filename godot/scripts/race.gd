@@ -369,8 +369,6 @@ func _build_player() -> void:
 	var chrome := _material(Color(0.42, 0.52, 0.62), 0.92)
 	var headlight := _emission_material(Color(0.55, 0.9, 1.0), 3.2)
 	var rear_light := _emission_material(Color(1.0, 0.018, 0.045), 3.0)
-	# Tapered, bevelled body shell replaces the old rectangular base.
-	_build_sculpted_body(player, paint)
 	_box_at(player, "Cabin", Vector3(1.48, 0.62, 1.88), Vector3(0, 0.49, -0.22), glass)
 	_box_at(player, "Roof panel", Vector3(1.25, 0.09, 0.9), Vector3(0, 0.84, -0.18), paint)
 	_box_at(player, "Front bumper", Vector3(2.08, 0.25, 0.3), Vector3(0, -0.12, -2.12), dark)
@@ -1177,6 +1175,12 @@ func _cycle_car() -> void:
 func _apply_car_appearance() -> void:
 	for old_part in car_style_root.get_children():
 		old_part.queue_free()
+	# Rebuild the shell whenever the selected garage car changes.
+	var previous_body := player.get_node_or_null("Sculpted tapered GT body")
+	if previous_body != null:
+		player.remove_child(previous_body)
+		previous_body.queue_free()
+	_build_sculpted_body(player, _material(CAR_COLORS[selected_car], 0.82))
 	var body := player.get_node("Sculpted tapered GT body") as MeshInstance3D
 	var cabin := player.get_node("Cabin") as MeshInstance3D
 	var cabin_mesh := cabin.mesh as BoxMesh
