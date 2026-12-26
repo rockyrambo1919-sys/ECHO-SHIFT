@@ -913,7 +913,7 @@ func _build_garage_panel() -> void:
 	garage_panel.visible = false
 	garage_panel.z_index = 20
 	hud.add_child(garage_panel)
-	var compact := get_viewport_rect().size.x < 600.0
+	var compact: bool = get_viewport().get_visible_rect().size.x < 600.0
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6 if compact else 10)
 	garage_panel.add_child(layout)
