@@ -388,7 +388,7 @@ func _build_player() -> void:
 	_box_at(player, "Rear glass", Vector3(1.25, 0.06, 0.62), Vector3(0, 0.76, 0.62), glass)
 	_build_headlamp(player, "Headlight L", -0.65, -2.13, headlight)
 	_build_headlamp(player, "Headlight R", 0.65, -2.13, headlight)
-	_box_at(player, "Rear lightbar", Vector3(1.55, 0.12, 0.1), Vector3(0, 0.2, 2.19), rear_light)
+	_build_rear_lightbar(player, rear_light, 1.55, 2.19)
 	_box_at(player, "Exhaust L", Vector3(0.22, 0.16, 0.18), Vector3(-0.62, -0.12, 2.22), chrome)
 	_box_at(player, "Exhaust R", Vector3(0.22, 0.16, 0.18), Vector3(0.62, -0.12, 2.22), chrome)
 	_box_at(player, "Rear spoiler", Vector3(2.08, 0.12, 0.42), Vector3(0, 0.91, 1.72), carbon)
@@ -554,6 +554,20 @@ func _build_detailed_wheel(parent: Node3D, x: float, z: float, tire_mat: Materia
 	caliper.material_override = brake_mat
 	parent.add_child(caliper)
 
+func _build_rear_lightbar(parent: Node3D, glow: Material, width: float, z: float) -> void:
+	var lamp := MeshInstance3D.new()
+	lamp.name = "Sculpted rear LED lightbar"
+	var lens := CapsuleMesh.new()
+	lens.radius = 0.055
+	lens.height = width
+	lens.radial_segments = 12
+	lens.rings = 4
+	lamp.mesh = lens
+	lamp.position = Vector3(0, 0.2, z)
+	lamp.rotation.z = PI / 2.0
+	lamp.material_override = glow
+	parent.add_child(lamp)
+
 func _build_headlamp(parent: Node3D, part_name: String, x: float, z: float, glow: Material) -> void:
 	var lamp := MeshInstance3D.new()
 	lamp.name = part_name
@@ -599,7 +613,7 @@ func _build_rivals() -> void:
 				_build_detailed_wheel(rival, side * 1.0, wz, aero, trim, glow)
 		_build_headlamp(rival, "Headlight L", -0.62, -2.1, glow)
 		_build_headlamp(rival, "Headlight R", 0.62, -2.1, glow)
-		_box_at(rival, "Tail light", Vector3(1.35, 0.1, 0.08), Vector3(0, 0.16, 2.1), _emission_material(Color(1, 0.02, 0.04), 2.8))
+		_build_rear_lightbar(rival, _emission_material(Color(1, 0.02, 0.04), 2.8), 1.35, 2.1)
 		if i == 1:
 			_box_at(rival, "Rally roof intake", Vector3(0.62, 0.22, 0.68), Vector3(0, 0.83, -0.18), aero)
 		elif i == 2:
