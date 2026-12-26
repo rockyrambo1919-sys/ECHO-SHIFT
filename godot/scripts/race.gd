@@ -6,12 +6,17 @@ const ROAD_WIDTH := 18.0
 const FINISH_Z := -820.0
 const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
 const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
+const SELECTED_TRACK_FILE := "user://echo_shift_selected_track.txt"
 const CAREER_FILE := "user://echo_shift_career.txt"
 const CAR_RECORDS_FILE := "user://echo_shift_car_records.cfg"
+const GARAGE_FILE := "user://echo_shift_garage.cfg"
 
 var player: CharacterBody3D
+var car_style_root: Node3D
 var camera_rig: Node3D
 var race_camera: Camera3D
+var world_environment: WorldEnvironment
+var track_scenery_root: Node3D
 var speed := 0.0
 var race_distance := 0.0
 var nitro := 100.0
@@ -41,19 +46,38 @@ var countdown_remaining := 0.0
 var countdown_go_shown := false
 var update_status: Label
 var update_request: HTTPRequest
+var apk_installer: ApkInstaller
 var restart_button: Button
 var start_button: Button
 var race_started := false
 var selected_car := 0
+var selected_track := 0
+var track_select_button: Button
 var car_select_button: Button
 var car_info_label: Label
+var garage_panel: PanelContainer
+var garage_balance_label: Label
+var garage_vehicle_label: Label
+var garage_stats_label: Label
+var garage_engine_button: Button
+var garage_handling_button: Button
+var garage_nitro_button: Button
+var garage_engine_levels: Array[int] = [0, 0, 0]
+var garage_handling_levels: Array[int] = [0, 0, 0]
+var garage_nitro_levels: Array[int] = [0, 0, 0]
+var garage_credits := 1200
+const TRACK_NAMES := ["NEON CITY", "DESERT RUN", "FROST CIRCUIT"]
+const TRACK_SKY_COLORS := [Color(0.018, 0.025, 0.075), Color(0.12, 0.045, 0.018), Color(0.025, 0.075, 0.13)]
+const TRACK_ROAD_COLORS := [Color(0.035, 0.043, 0.065), Color(0.105, 0.075, 0.045), Color(0.58, 0.68, 0.76)]
+const TRACK_GLOW_COLORS := [Color(0.1, 0.85, 1.0), Color(1.0, 0.48, 0.08), Color(0.55, 0.9, 1.0)]
 const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
 const CAR_COLORS := [Color(0.015, 0.72, 0.92), Color(1.0, 0.18, 0.08), Color(0.48, 0.22, 0.95)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
 const CAR_ACCELERATION := [95.0, 88.0, 112.0]
 const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
 const CAR_STEERING := [1.0, 0.88, 1.15]
-const APP_VERSION := "1.1.1"
+const APP_VERSION := "1.2.0"
+const CONTENT_VERSION := "1.1.1"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
@@ -64,7 +88,9 @@ func _ready() -> void:
 	_load_best_time()
 	_load_career_stats()
 	_load_car_records()
+	_load_garage_data()
 	_load_selected_car()
+	_load_selected_track()
 	_build_world()
 	_build_player()
 	_build_rivals()
@@ -73,6 +99,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_setup_updater()
+	apk_installer = ApkInstaller.new()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _load_selected_car() -> void:
@@ -87,6 +114,28 @@ func _save_selected_car() -> void:
 	if file != null:
 		file.store_string(str(selected_car))
 		file.close()
+
+func _load_selected_track() -> void:
+	if not FileAccess.file_exists(SELECTED_TRACK_FILE):
+		return
+	var file := FileAccess.open(SELECTED_TRACK_FILE, FileAccess.READ)
+	if file != null:
+		selected_track = clampi(file.get_as_text().strip_edges().to_int(), 0, TRACK_NAMES.size() - 1)
+
+func _save_selected_track() -> void:
+	var file := FileAccess.open(SELECTED_TRACK_FILE, FileAccess.WRITE)
+	if file != null:
+		file.store_string(str(selected_track))
+		file.close()
+
+func _cycle_track() -> void:
+	if race_started or race_finished:
+		return
+	selected_track = (selected_track + 1) % TRACK_NAMES.size()
+	_save_selected_track()
+	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
+	_apply_track_theme()
+	_rebuild_track_scenery()
 
 func _load_best_time() -> void:
 	if not FileAccess.file_exists(BEST_TIME_FILE):
@@ -127,6 +176,25 @@ func _save_car_records() -> void:
 		records.set_value("records", str(i), car_best_times[i])
 	records.save(CAR_RECORDS_FILE)
 
+func _load_garage_data() -> void:
+	var data := ConfigFile.new()
+	if data.load(GARAGE_FILE) != OK:
+		return
+	garage_credits = maxi(0, int(data.get_value("wallet", "credits", garage_credits)))
+	for i in range(CAR_NAMES.size()):
+		garage_engine_levels[i] = clampi(int(data.get_value("car_%d" % i, "engine", 0)), 0, 5)
+		garage_handling_levels[i] = clampi(int(data.get_value("car_%d" % i, "handling", 0)), 0, 5)
+		garage_nitro_levels[i] = clampi(int(data.get_value("car_%d" % i, "nitro", 0)), 0, 5)
+
+func _save_garage_data() -> void:
+	var data := ConfigFile.new()
+	data.set_value("wallet", "credits", garage_credits)
+	for i in range(CAR_NAMES.size()):
+		data.set_value("car_%d" % i, "engine", garage_engine_levels[i])
+		data.set_value("car_%d" % i, "handling", garage_handling_levels[i])
+		data.set_value("car_%d" % i, "nitro", garage_nitro_levels[i])
+	data.save(GARAGE_FILE)
+
 func _format_race_time(time_value: float) -> String:
 	var minutes := int(time_value) / 60
 	var seconds := fmod(time_value, 60.0)
@@ -134,10 +202,11 @@ func _format_race_time(time_value: float) -> String:
 
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
+	world_environment = env
 	var environment := Environment.new()
 	# Use a solid background on mobile for maximum renderer compatibility.
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.018, 0.025, 0.075)
+	environment.background_color = TRACK_SKY_COLORS[selected_track]
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.28, 0.32, 0.55)
 	environment.ambient_light_energy = 0.7
@@ -151,10 +220,12 @@ func _build_world() -> void:
 	sun.shadow_enabled = false
 	add_child(sun)
 
-	var road_mat := _material(Color(0.035, 0.043, 0.065), 0.15)
-	var shoulder_mat := _material(Color(0.08, 0.1, 0.15), 0.25)
-	var line_mat := _emission_material(Color(0.1, 0.85, 1.0), 2.2)
-	var ground_mat := _material(Color(0.018, 0.025, 0.05), 0.0)
+	var road_mat := _material(TRACK_ROAD_COLORS[selected_track], 0.15)
+	var shoulder_color: Color = [Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track]
+	var ground_color: Color = [Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track]
+	var shoulder_mat := _material(shoulder_color, 0.25)
+	var line_mat := _emission_material(TRACK_GLOW_COLORS[selected_track], 2.2)
+	var ground_mat := _material(ground_color, 0.0)
 	_box("Ground", Vector3(500, 1, ROAD_LENGTH + 300), Vector3(0, -1.2, -ROAD_LENGTH/2), ground_mat)
 	_box("Road", Vector3(ROAD_WIDTH, 0.35, ROAD_LENGTH), Vector3(0, -0.45, -ROAD_LENGTH/2), road_mat)
 	_box("Left shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(-10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
@@ -164,19 +235,107 @@ func _build_world() -> void:
 	_box("Center lane markers", Vector3(0.18, 0.04, ROAD_LENGTH - 24.0), Vector3(0, -0.255, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow L", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(-8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow R", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
+	track_scenery_root = Node3D.new()
+	track_scenery_root.name = "TrackScenery"
+	add_child(track_scenery_root)
 	for z in range(0, int(ROAD_LENGTH), 240):
-		_build_city_block(float(z))
-		if z % 480 == 0:
-			_build_streetlights(float(z))
+		if selected_track == 0:
+			_build_city_block(float(z))
+			if z % 480 == 0:
+				_build_streetlights(float(z))
+		else:
+			_build_track_scenery(float(z))
+
+func _apply_track_theme() -> void:
+	if world_environment == null:
+		return
+	world_environment.environment.background_color = TRACK_SKY_COLORS[selected_track]
+	world_environment.environment.ambient_light_color = [Color(0.28, 0.32, 0.55), Color(0.55, 0.32, 0.16), Color(0.45, 0.65, 0.82)][selected_track]
+	var road := get_node_or_null("Road") as MeshInstance3D
+	var ground := get_node_or_null("Ground") as MeshInstance3D
+	var left_shoulder := get_node_or_null("Left shoulder") as MeshInstance3D
+	var right_shoulder := get_node_or_null("Right shoulder") as MeshInstance3D
+	var glow_color: Color = TRACK_GLOW_COLORS[selected_track]
+	if road != null:
+		road.material_override = _material(TRACK_ROAD_COLORS[selected_track], 0.15)
+	if ground != null:
+		ground.material_override = _material([Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track], 0.0)
+	var shoulder_material := _material([Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track], 0.25)
+	if left_shoulder != null:
+		left_shoulder.material_override = shoulder_material
+	if right_shoulder != null:
+		right_shoulder.material_override = shoulder_material
+	var glow_material := _emission_material(glow_color, 2.2)
+	for node_name in ["Center lane markers", "Edge glow L", "Edge glow R"]:
+		var marker := get_node_or_null(node_name) as MeshInstance3D
+		if marker != null:
+			marker.material_override = glow_material
+
+func _rebuild_track_scenery() -> void:
+	if track_scenery_root != null:
+		track_scenery_root.queue_free()
+	track_scenery_root = Node3D.new()
+	track_scenery_root.name = "TrackScenery"
+	add_child(track_scenery_root)
+	for z in range(0, int(ROAD_LENGTH), 240):
+		if selected_track == 0:
+			_build_city_block(float(z))
+			if z % 480 == 0:
+				_build_streetlights(float(z))
+		else:
+			_build_track_scenery(float(z))
+
+func _build_track_scenery(z: float) -> void:
+	for side in [-1.0, 1.0]:
+		var x := float(side) * randf_range(19.0, 31.0)
+		var rail_mat := _material(Color(0.16, 0.2, 0.27) if selected_track == 2 else Color(0.24, 0.19, 0.13) if selected_track == 1 else Color(0.045, 0.09, 0.14), 0.62)
+		var rail_glow := _emission_material(TRACK_GLOW_COLORS[selected_track], 1.15)
+		_box_at(track_scenery_root, "Track safety barrier", Vector3(0.42, 0.9, 28.0), Vector3(float(side) * 11.6, 0.15, -z - 12.0), rail_mat)
+		for marker_z in [-3.0, -15.0, -27.0]:
+			_box_at(track_scenery_root, "Barrier reflector", Vector3(0.12, 0.18, 0.55), Vector3(float(side) * 11.34, 0.32, -z + marker_z), rail_glow)
+		if selected_track == 1:
+			var rock_mat := _material(Color(randf_range(0.28, 0.48), randf_range(0.13, 0.23), randf_range(0.055, 0.11)), 0.0)
+			var rock := _box_at(track_scenery_root, "Desert rock", Vector3(randf_range(7.0, 13.0), randf_range(8.0, 22.0), randf_range(9.0, 17.0)), Vector3(x, 3.5, -z), rock_mat)
+			rock.rotation.y = randf_range(-0.4, 0.4)
+			var dune_mat := _material(Color(0.52, 0.32, 0.14), 0.0)
+			_box_at(track_scenery_root, "Sand dune", Vector3(18.0, 2.0, 24.0), Vector3(x + side * 8.0, -0.15, -z - 18.0), dune_mat)
+			if z > 0.0 and int(z) % 480 == 0:
+				var cactus_mat := _material(Color(0.16, 0.31, 0.13), 0.0)
+				_box_at(track_scenery_root, "Desert cactus", Vector3(0.75, 5.2, 0.75), Vector3(x + side * 5.0, 2.6, -z - 5.0), cactus_mat)
+				_box_at(track_scenery_root, "Cactus arm", Vector3(2.2, 0.55, 0.65), Vector3(x + side * 5.9, 3.0, -z - 5.0), cactus_mat)
+		else:
+			var trunk_mat := _material(Color(0.18, 0.24, 0.29), 0.0)
+			var ice_mat := _material(Color(0.58, 0.82, 0.94), 0.12)
+			_box_at(track_scenery_root, "Frost tree trunk", Vector3(0.8, 5.0, 0.8), Vector3(x, 2.2, -z), trunk_mat)
+			var crown := MeshInstance3D.new()
+			crown.name = "Frost tree crown"
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 4.2
+			cone.height = 10.0
+			crown.mesh = cone
+			crown.position = Vector3(x, 8.0, -z)
+			crown.material_override = ice_mat
+			track_scenery_root.add_child(crown)
+			if z > 0.0 and int(z) % 480 == 0:
+				var crystal := MeshInstance3D.new()
+				crystal.name = "Ice crystal landmark"
+				var crystal_mesh := PrismMesh.new()
+				crystal_mesh.size = Vector3(3.0, 8.0, 2.0)
+				crystal.mesh = crystal_mesh
+				crystal.position = Vector3(x + side * 6.0, 3.8, -z - 8.0)
+				crystal.rotation_degrees = Vector3(0, 24.0, 8.0)
+				crystal.material_override = _emission_material(Color(0.35, 0.78, 1.0), 1.3)
+				track_scenery_root.add_child(crystal)
 
 func _build_streetlights(z: float) -> void:
 	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
 	var lamp_mat := _emission_material(Color(0.12, 0.78, 1.0), 3.2)
 	for side in [-1.0, 1.0]:
 		var x: float = float(side) * 11.8
-		_box("Streetlight pole", Vector3(0.22, 8.5, 0.22), Vector3(x, 3.0, -z), pole_mat)
-		_box("Streetlight arm", Vector3(2.2, 0.18, 0.18), Vector3(x - side * 0.9, 7.1, -z), pole_mat)
-		_box("Neon streetlight", Vector3(1.25, 0.16, 0.48), Vector3(x - side * 1.65, 7.0, -z), lamp_mat)
+		_box_at(track_scenery_root, "Streetlight pole", Vector3(0.22, 8.5, 0.22), Vector3(x, 3.0, -z), pole_mat)
+		_box_at(track_scenery_root, "Streetlight arm", Vector3(2.2, 0.18, 0.18), Vector3(x - side * 0.9, 7.1, -z), pole_mat)
+		_box_at(track_scenery_root, "Neon streetlight", Vector3(1.25, 0.16, 0.48), Vector3(x - side * 1.65, 7.0, -z), lamp_mat)
 
 func _build_city_block(z: float) -> void:
 	for side in [-1.0, 1.0]:
@@ -185,42 +344,274 @@ func _build_city_block(z: float) -> void:
 		var d := randf_range(12.0, 25.0)
 		var x: float = float(side) * randf_range(18.0, 36.0)
 		var building_mat := _material(Color(randf_range(0.025,0.07), randf_range(0.035,0.08), randf_range(0.09,0.19)), 0.3)
-		_box("Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
+		_box_at(track_scenery_root, "Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
 		var glow := _emission_material([Color(0.0,0.65,1.0),Color(1.0,0.08,0.55),Color(0.55,0.2,1.0)].pick_random(), 1.5)
-		# One large illuminated facade panel instead of dozens of tiny meshes.
-		_box("Neon facade", Vector3(w * 0.62, h * 0.68, 0.08), Vector3(x, h * 0.52, -z - d / 2.0 - 0.06), glow)
+		# A bold sign and a small set of lit window bands give each tower a readable silhouette.
+		_box_at(track_scenery_root, "Neon facade", Vector3(w * 0.62, h * 0.68, 0.08), Vector3(x, h * 0.52, -z - d / 2.0 - 0.06), glow)
+		var window_mat := _emission_material(Color(0.12, 0.55, 0.82) if randf() > 0.35 else Color(0.92, 0.18, 0.58), 0.85)
+		for floor_index in range(1, 4):
+			var window_y := h * float(floor_index) * 0.2
+			_box_at(track_scenery_root, "Tower window band", Vector3(w * 0.72, 0.16, 0.1), Vector3(x, window_y, -z - d / 2.0 - 0.13), window_mat)
+		var roof_mat := _material(Color(0.025, 0.035, 0.07), 0.65)
+		_box_at(track_scenery_root, "Tower rooftop", Vector3(w * 0.72, 0.35, d * 0.72), Vector3(x, h + 0.18, -z), roof_mat)
+		if h > 32.0:
+			_box_at(track_scenery_root, "Tower antenna", Vector3(0.16, 4.5, 0.16), Vector3(x, h + 2.5, -z), glow)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "PlayerCar"
 	player.position = Vector3(0, 0.65, 4)
 	add_child(player)
-	var body_mat := _material(CAR_COLORS[selected_car], 0.78)
-	var dark_mat := _material(Color(0.012,0.02,0.035), 0.85)
-	var glass_mat := _material(Color(0.025,0.12,0.19), 0.95)
-	_box_at(player, "Main body", Vector3(2.15,0.55,4.4), Vector3(0,0,0), body_mat)
-	_box_at(player, "Cabin", Vector3(1.55,0.65,2.0), Vector3(0,0.52,-0.25), glass_mat)
-	_box_at(player, "Front splitter", Vector3(2.25,0.12,0.42), Vector3(0,-0.2,-2.05), dark_mat)
-	_box_at(player, "Rear diffuser", Vector3(2.0,0.18,0.35), Vector3(0,-0.2,2.05), dark_mat)
-	for side in [-1.0,1.0]:
-		for z in [-1.35,1.35]:
-			var wheel := _box_at(player,"Wheel",Vector3(0.34,0.82,0.82),Vector3(side*1.08,-0.05,z),dark_mat)
-			wheel.rotation.z = PI/2
-	var light_mat := _emission_material(Color(0.0,0.85,1.0), 4.0)
-	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(-0.65,0.08,-2.23),light_mat)
-	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(0.65,0.08,-2.23),light_mat)
-	var rear_mat := _emission_material(Color(1.0, 0.025, 0.06), 3.5)
-	_box_at(player,"Rear lightbar",Vector3(1.45,0.12,0.08),Vector3(0,0.12,2.23),rear_mat)
-	_box_at(player,"Rear spoiler",Vector3(2.05,0.12,0.48),Vector3(0,0.82,1.72),dark_mat)
-	_box_at(player,"Spoiler support L",Vector3(0.1,0.42,0.12),Vector3(-0.72,0.62,1.72),dark_mat)
-	_box_at(player,"Spoiler support R",Vector3(0.1,0.42,0.12),Vector3(0.72,0.62,1.72),dark_mat)
-	_box_at(player,"Left side skirt",Vector3(0.12,0.18,2.5),Vector3(-1.08,-0.2,0),dark_mat)
-	_box_at(player,"Right side skirt",Vector3(0.12,0.18,2.5),Vector3(1.08,-0.2,0),dark_mat)
-	var accent_mat := _emission_material(Color(0.0,0.72,1.0), 1.8)
-	_box_at(player,"Hood accent",Vector3(0.08,0.035,1.25),Vector3(0,0.29,-1.05),accent_mat)
+	var paint := _material(CAR_COLORS[selected_car], 0.82)
+	var dark := _material(Color(0.008, 0.014, 0.026), 0.9)
+	var glass := _material(Color(0.012, 0.055, 0.085), 0.92)
+	var carbon := _material(Color(0.035, 0.045, 0.06), 0.72)
+	var chrome := _material(Color(0.42, 0.52, 0.62), 0.92)
+	var headlight := _emission_material(Color(0.55, 0.9, 1.0), 3.2)
+	var rear_light := _emission_material(Color(1.0, 0.018, 0.045), 3.0)
+	_box_at(player, "Cabin", Vector3(1.48, 0.62, 1.88), Vector3(0, 0.49, -0.22), glass)
+	_box_at(player, "Roof panel", Vector3(1.25, 0.09, 0.9), Vector3(0, 0.84, -0.18), paint)
+	_box_at(player, "Front bumper", Vector3(2.08, 0.25, 0.3), Vector3(0, -0.12, -2.12), dark)
+	_box_at(player, "Front splitter", Vector3(2.32, 0.09, 0.48), Vector3(0, -0.28, -2.13), carbon)
+	_box_at(player, "Rear diffuser", Vector3(1.9, 0.18, 0.42), Vector3(0, -0.22, 2.08), carbon)
+	_box_at(player, "Rear bumper", Vector3(2.05, 0.22, 0.26), Vector3(0, -0.08, 2.12), paint)
+	for side in [-1.0, 1.0]:
+		_box_at(player, "Front fender", Vector3(0.3, 0.24, 1.22), Vector3(side * 0.91, 0.23, -1.25), paint)
+		_box_at(player, "Rear haunch", Vector3(0.32, 0.25, 1.18), Vector3(side * 0.91, 0.22, 1.24), paint)
+		_box_at(player, "Side skirt", Vector3(0.13, 0.19, 2.35), Vector3(side * 1.04, -0.19, 0.0), carbon)
+		_box_at(player, "Side intake", Vector3(0.035, 0.22, 0.62), Vector3(side * 1.075, 0.02, 0.48), dark)
+		_box_at(player, "Mirror stem", Vector3(0.12, 0.12, 0.18), Vector3(side * 0.82, 0.52, -0.88), carbon)
+		_box_at(player, "Mirror", Vector3(0.2, 0.12, 0.28), Vector3(side * 0.92, 0.58, -0.88), paint)
+		for wz in [-1.38, 1.38]:
+			_build_detailed_wheel(player, side * 1.06, wz, dark, chrome, rear_light)
+	_box_at(player, "Windshield brow", Vector3(1.42, 0.08, 0.16), Vector3(0, 0.78, -1.12), dark)
+	_box_at(player, "Rear glass", Vector3(1.25, 0.06, 0.62), Vector3(0, 0.76, 0.62), glass)
+	_build_headlamp(player, "Headlight L", -0.65, -2.13, headlight)
+	_build_headlamp(player, "Headlight R", 0.65, -2.13, headlight)
+	_build_rear_lightbar(player, rear_light, 1.55, 2.19)
+	_build_exhaust_tip(player, -0.62, 2.22, chrome, dark)
+	_build_exhaust_tip(player, 0.62, 2.22, chrome, dark)
+	_box_at(player, "Rear spoiler", Vector3(2.08, 0.12, 0.42), Vector3(0, 0.91, 1.72), carbon)
+	_box_at(player, "Spoiler support L", Vector3(0.1, 0.42, 0.12), Vector3(-0.72, 0.68, 1.72), carbon)
+	_box_at(player, "Spoiler support R", Vector3(0.1, 0.42, 0.12), Vector3(0.72, 0.68, 1.72), carbon)
+	_box_at(player, "Hood center crease", Vector3(0.045, 0.035, 1.15), Vector3(0, 0.39, -1.22), headlight)
+	car_style_root = Node3D.new()
+	car_style_root.name = "VehicleSpecificDesign"
+	player.add_child(car_style_root)
 	_apply_car_appearance()
 
+func _build_sculpted_body(parent: Node3D, paint: StandardMaterial3D) -> void:
+	var shell := MeshInstance3D.new()
+	shell.name = "Sculpted tapered GT body"
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Each station is (longitudinal position, half-width, upper body height).
+	# The three garage cars now use different body proportions, not only different paint.
+	var stations: Array[Vector3] = []
+	match selected_car:
+		0: # NEON GT: balanced, tapered street racer
+			stations = [
+				Vector3(-2.16, 0.72, 0.16), Vector3(-1.82, 0.91, 0.30),
+				Vector3(-1.18, 1.02, 0.37), Vector3(-0.35, 1.055, 0.40),
+				Vector3(0.72, 1.04, 0.39), Vector3(1.48, 0.98, 0.34),
+				Vector3(1.92, 0.88, 0.27), Vector3(2.16, 0.70, 0.18)
+			]
+		1: # VORTEX: longer and wider low-slung supercar
+			stations = [
+				Vector3(-2.42, 0.76, 0.13), Vector3(-2.02, 0.98, 0.25),
+				Vector3(-1.32, 1.12, 0.31), Vector3(-0.42, 1.15, 0.33),
+				Vector3(0.82, 1.14, 0.32), Vector3(1.72, 1.08, 0.29),
+				Vector3(2.16, 0.96, 0.23), Vector3(2.42, 0.78, 0.15)
+			]
+		2: # PHANTOM: shorter, narrower coupe with raised shoulders
+			stations = [
+				Vector3(-1.98, 0.68, 0.18), Vector3(-1.68, 0.84, 0.32),
+				Vector3(-1.08, 0.94, 0.43), Vector3(-0.28, 0.98, 0.46),
+				Vector3(0.62, 0.96, 0.44), Vector3(1.28, 0.91, 0.39),
+				Vector3(1.72, 0.80, 0.30), Vector3(1.98, 0.66, 0.19)
+			]
+		_:
+			stations = [
+				Vector3(-2.16, 0.72, 0.16), Vector3(-1.82, 0.91, 0.30),
+				Vector3(-1.18, 1.02, 0.37), Vector3(-0.35, 1.055, 0.40),
+				Vector3(0.72, 1.04, 0.39), Vector3(1.48, 0.98, 0.34),
+				Vector3(1.92, 0.88, 0.27), Vector3(2.16, 0.70, 0.18)
+			]
+	var rings: Array = []
+	for station in stations:
+		var z: float = station.x
+		var half_width: float = station.y
+		var top: float = station.z
+		var bevel: float = minf(0.16, minf(half_width * 0.22, (top + 0.16) * 0.22))
+		var ring: Array[Vector3] = [
+			Vector3(-half_width + bevel, -0.16, z),
+			Vector3(-half_width, -0.16 + bevel, z),
+			Vector3(-half_width, top - bevel, z),
+			Vector3(-half_width + bevel, top, z),
+			Vector3(half_width - bevel, top, z),
+			Vector3(half_width, top - bevel, z),
+			Vector3(half_width, -0.16 + bevel, z),
+			Vector3(half_width - bevel, -0.16, z)
+		]
+		rings.append(ring)
+	for station_index in range(rings.size() - 1):
+		var front: Array = rings[station_index]
+		var rear: Array = rings[station_index + 1]
+		for edge_index in range(8):
+			var next_index := (edge_index + 1) % 8
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(front[next_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(rear[edge_index])
+	# Close the nose and tail so the shell has no open ends.
+	var front_center := Vector3(0.0, 0.02, stations[0].x)
+	var rear_center := Vector3(0.0, 0.02, stations[stations.size() - 1].x)
+	var first_ring: Array = rings[0]
+	var last_ring: Array = rings[rings.size() - 1]
+	for edge_index in range(8):
+		var next_index := (edge_index + 1) % 8
+		surface.add_vertex(front_center)
+		surface.add_vertex(first_ring[next_index])
+		surface.add_vertex(first_ring[edge_index])
+		surface.add_vertex(rear_center)
+		surface.add_vertex(last_ring[edge_index])
+		surface.add_vertex(last_ring[next_index])
+	surface.generate_normals()
+	shell.mesh = surface.commit()
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shell.material_override = paint
+	parent.add_child(shell)
+
+func _build_detailed_wheel(parent: Node3D, x: float, z: float, tire_mat: Material, rim_mat: Material, brake_mat: Material) -> void:
+	var tire := MeshInstance3D.new()
+	tire.name = "Wheel"
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = 0.43
+	tire_mesh.bottom_radius = 0.43
+	tire_mesh.height = 0.3
+	tire_mesh.radial_segments = 20
+	tire.mesh = tire_mesh
+	tire.rotation.z = PI / 2.0
+	tire.position = Vector3(x, -0.02, z)
+	tire.material_override = tire_mat
+	parent.add_child(tire)
+	var rim := MeshInstance3D.new()
+	rim.name = "Alloy rim"
+	var rim_mesh := CylinderMesh.new()
+	rim_mesh.top_radius = 0.285
+	rim_mesh.bottom_radius = 0.285
+	rim_mesh.height = 0.315
+	rim_mesh.radial_segments = 16
+	rim.mesh = rim_mesh
+	rim.rotation.z = PI / 2.0
+	rim.position = Vector3(x + signf(x) * 0.012, -0.02, z)
+	rim.material_override = rim_mat
+	parent.add_child(rim)
+	var hub := MeshInstance3D.new()
+	hub.name = "Wheel hub"
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.09
+	hub_mesh.bottom_radius = 0.09
+	hub_mesh.height = 0.33
+	hub_mesh.radial_segments = 12
+	hub.mesh = hub_mesh
+	hub.rotation.z = PI / 2.0
+	hub.position = Vector3(x + signf(x) * 0.025, -0.02, z)
+	hub.material_override = brake_mat
+	parent.add_child(hub)
+	# Visible brake rotor, five alloy spokes and a contrasting brake caliper.
+	var rotor := MeshInstance3D.new()
+	rotor.name = "Ventilated brake rotor"
+	var rotor_mesh := CylinderMesh.new()
+	rotor_mesh.top_radius = 0.32
+	rotor_mesh.bottom_radius = 0.32
+	rotor_mesh.height = 0.045
+	rotor_mesh.radial_segments = 24
+	rotor.mesh = rotor_mesh
+	rotor.rotation.z = PI / 2.0
+	rotor.position = Vector3(x + signf(x) * 0.105, -0.02, z)
+	rotor.material_override = _material(Color(0.16, 0.19, 0.24), 0.78)
+	parent.add_child(rotor)
+	for spoke_index in range(5):
+		var angle := TAU * float(spoke_index) / 5.0
+		var spoke := MeshInstance3D.new()
+		spoke.name = "Alloy spoke %d" % (spoke_index + 1)
+		var spoke_mesh := BoxMesh.new()
+		spoke_mesh.size = Vector3(0.06, 0.25, 0.075)
+		spoke.mesh = spoke_mesh
+		spoke.rotation.x = angle
+		spoke.position = Vector3(x + signf(x) * 0.18, -0.02 + sin(angle) * 0.105, z + cos(angle) * 0.105)
+		spoke.material_override = rim_mat
+		parent.add_child(spoke)
+	var caliper := MeshInstance3D.new()
+	caliper.name = "Brake caliper"
+	var caliper_mesh := BoxMesh.new()
+	caliper_mesh.size = Vector3(0.09, 0.24, 0.13)
+	caliper.mesh = caliper_mesh
+	caliper.position = Vector3(x + signf(x) * 0.205, 0.13, z - 0.18)
+	caliper.material_override = brake_mat
+	parent.add_child(caliper)
+
+
+func _build_exhaust_tip(parent: Node3D, x: float, z: float, metal: Material, inner: Material) -> void:
+	var rim := MeshInstance3D.new()
+	rim.name = "Machined exhaust outlet"
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.115
+	tube.bottom_radius = 0.14
+	tube.height = 0.2
+	tube.radial_segments = 20
+	rim.mesh = tube
+	rim.position = Vector3(x, -0.12, z)
+	rim.rotation.x = PI / 2.0
+	rim.material_override = metal
+	parent.add_child(rim)
+	var core := MeshInstance3D.new()
+	core.name = "Dark exhaust bore"
+	var bore := CylinderMesh.new()
+	bore.top_radius = 0.082
+	bore.bottom_radius = 0.082
+	bore.height = 0.012
+	bore.radial_segments = 20
+	core.mesh = bore
+	core.position = Vector3(x, -0.12, z - 0.105)
+	core.rotation.x = PI / 2.0
+	core.material_override = inner
+	parent.add_child(core)
+
+func _build_rear_lightbar(parent: Node3D, glow: Material, width: float, z: float) -> void:
+	var lamp := MeshInstance3D.new()
+	lamp.name = "Sculpted rear LED lightbar"
+	var lens := CapsuleMesh.new()
+	lens.radius = 0.055
+	lens.height = width
+	lens.radial_segments = 12
+	lens.rings = 4
+	lamp.mesh = lens
+	lamp.position = Vector3(0, 0.2, z)
+	lamp.rotation.z = PI / 2.0
+	lamp.material_override = glow
+	parent.add_child(lamp)
+
+func _build_headlamp(parent: Node3D, part_name: String, x: float, z: float, glow: Material) -> void:
+	var lamp := MeshInstance3D.new()
+	lamp.name = part_name
+	var lens := CapsuleMesh.new()
+	lens.radius = 0.065
+	lens.height = 0.42
+	lens.radial_segments = 12
+	lens.rings = 4
+	lamp.mesh = lens
+	lamp.position = Vector3(x, 0.2, z)
+	lamp.rotation.z = PI / 2.0
+	lamp.scale = Vector3(1.0, 1.0, 0.72)
+	lamp.material_override = glow
+	parent.add_child(lamp)
+
 func _build_rivals() -> void:
+	var player_car_selection := selected_car
 	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
 	var lanes := [-4.2, 0.0, 4.2]
 	for i in range(3):
@@ -229,14 +620,78 @@ func _build_rivals() -> void:
 		rival.position = Vector3(lanes[i], 0.65, -32.0 - i * 24.0)
 		rival_base_x.append(lanes[i])
 		add_child(rival)
-		var paint := _material(colors[i], 0.72)
-		var glass := _material(Color(0.025, 0.08, 0.13), 0.85)
-		_box_at(rival, "Body", Vector3(2.0, 0.55, 4.1), Vector3.ZERO, paint)
-		_box_at(rival, "Cabin", Vector3(1.45, 0.58, 1.8), Vector3(0, 0.48, -0.2), glass)
+		var paint := _material(colors[i], 0.78)
+		var glass := _material(Color(0.018, 0.065, 0.1), 0.9)
+		var aero := _material(Color(0.01, 0.018, 0.03), 0.86)
+		var trim := _material(Color(0.5, 0.58, 0.66), 0.9)
+		var glow := _emission_material(colors[i].lightened(0.3), 2.5)
+		# Give each rival a distinct body silhouette from the three garage designs.
+		selected_car = i
+		_build_sculpted_body(rival, paint)
+		var rival_body := rival.get_node("Sculpted tapered GT body") as MeshInstance3D
+		rival_body.name = "Sculpted rival body"
+		_build_rival_canopy(rival, glass, i)
+		_box_at(rival, "Hood", Vector3(1.72, 0.14, 1.3), Vector3(0, 0.28, -1.25), paint)
+		_box_at(rival, "Front splitter", Vector3(2.18, 0.1, 0.42), Vector3(0, -0.24, -2.02), aero)
+		_box_at(rival, "Rear wing", Vector3(2.08, 0.13, 0.42), Vector3(0, 0.82, 1.7), aero)
 		for side in [-1.0, 1.0]:
-			for wz in [-1.25, 1.25]:
-				_box_at(rival, "Wheel", Vector3(0.3, 0.72, 0.72), Vector3(side * 1.02, -0.06, wz), glass)
+			_box_at(rival, "Side skirt", Vector3(0.12, 0.16, 2.35), Vector3(side * 1.0, -0.18, 0), aero)
+			for wz in [-1.3, 1.3]:
+				_build_detailed_wheel(rival, side * 1.0, wz, aero, trim, glow)
+		_build_headlamp(rival, "Headlight L", -0.62, -2.1, glow)
+		_build_headlamp(rival, "Headlight R", 0.62, -2.1, glow)
+		_build_rear_lightbar(rival, _emission_material(Color(1, 0.02, 0.04), 2.8), 1.35, 2.1)
+		_build_exhaust_tip(rival, -0.55, 2.13, trim, aero)
+		_build_exhaust_tip(rival, 0.55, 2.13, trim, aero)
+		if i == 1:
+			_box_at(rival, "Rally roof intake", Vector3(0.62, 0.22, 0.68), Vector3(0, 0.83, -0.18), aero)
+		elif i == 2:
+			_box_at(rival, "Prototype spine", Vector3(0.18, 0.28, 2.35), Vector3(0, 0.82, 0.05), aero)
 		rivals.append(rival)
+	selected_car = player_car_selection
+
+
+func _build_rival_canopy(parent: Node3D, glass: StandardMaterial3D, design: int) -> void:
+	# A sloped, tapered glass canopy gives the AI cars a more recognisable roofline.
+	var stations: Array[Vector3]
+	match design:
+		0:
+			stations = [Vector3(-1.22, 0.62, 0.88), Vector3(-0.72, 0.76, 1.05), Vector3(0.55, 0.73, 1.02), Vector3(1.02, 0.58, 0.82)]
+		1:
+			stations = [Vector3(-1.34, 0.66, 0.78), Vector3(-0.86, 0.80, 0.94), Vector3(0.62, 0.78, 0.92), Vector3(1.16, 0.62, 0.76)]
+		_:
+			stations = [Vector3(-1.10, 0.60, 0.94), Vector3(-0.62, 0.74, 1.14), Vector3(0.48, 0.72, 1.12), Vector3(0.96, 0.56, 0.90)]
+	var rings: Array = []
+	for station in stations:
+		var z: float = station.x
+		var half_width: float = station.y
+		var roof_y: float = station.z
+		rings.append([
+			Vector3(-half_width, 0.38, z),
+			Vector3(-half_width * 0.72, roof_y, z + 0.08),
+			Vector3(half_width * 0.72, roof_y, z + 0.08),
+			Vector3(half_width, 0.38, z)
+		])
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for station_index in range(rings.size() - 1):
+		var front: Array = rings[station_index]
+		var rear: Array = rings[station_index + 1]
+		for edge_index in range(4):
+			var next_index := (edge_index + 1) % 4
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(front[next_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(rear[edge_index])
+	surface.generate_normals()
+	var canopy := MeshInstance3D.new()
+	canopy.name = "Sculpted rival canopy"
+	canopy.mesh = surface.commit()
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	canopy.material_override = glass
+	parent.add_child(canopy)
 
 func _build_finish_gate() -> void:
 	var gate_mat := _emission_material(Color(0.0, 0.9, 1.0), 3.0)
@@ -386,6 +841,21 @@ func _build_hud() -> void:
 	car_info_label.add_theme_color_override("font_color", Color(0.72, 0.9, 1.0))
 	hud.add_child(car_info_label)
 	_refresh_car_info()
+	track_select_button = Button.new()
+	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
+	track_select_button.position = Vector2(24, 366)
+	track_select_button.custom_minimum_size = Vector2(220, 50)
+	track_select_button.add_theme_font_size_override("font_size", 18)
+	track_select_button.pressed.connect(_cycle_track)
+	hud.add_child(track_select_button)
+	var garage_button := Button.new()
+	garage_button.text = "GARAGE  /  TUNING"
+	garage_button.position = Vector2(24, 302)
+	garage_button.custom_minimum_size = Vector2(220, 54)
+	garage_button.add_theme_font_size_override("font_size", 19)
+	garage_button.pressed.connect(_open_garage)
+	hud.add_child(garage_button)
+	_build_garage_panel()
 	var update_button := Button.new()
 	update_button.text = "UPDATE PRÜFEN"
 	update_button.position = Vector2(-190, 22)
@@ -429,14 +899,146 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.tree_exiting.connect(func() -> void: Input.action_release(action))
 
 
+func _build_garage_panel() -> void:
+	garage_panel = PanelContainer.new()
+	garage_panel.anchor_left = 0.5
+	garage_panel.anchor_top = 0.5
+	garage_panel.anchor_right = 0.5
+	garage_panel.anchor_bottom = 0.5
+	garage_panel.offset_left = -300
+	garage_panel.offset_top = -220
+	garage_panel.offset_right = 300
+	garage_panel.offset_bottom = 220
+	garage_panel.visible = false
+	garage_panel.z_index = 20
+	hud.add_child(garage_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	garage_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "ECHO SHIFT  /  FAHRZEUG-GARAGE"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	layout.add_child(heading)
+	garage_balance_label = Label.new()
+	garage_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_balance_label.add_theme_font_size_override("font_size", 19)
+	layout.add_child(garage_balance_label)
+	garage_vehicle_label = Label.new()
+	garage_vehicle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_vehicle_label.add_theme_font_size_override("font_size", 22)
+	layout.add_child(garage_vehicle_label)
+	garage_stats_label = Label.new()
+	garage_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_stats_label.add_theme_font_size_override("font_size", 16)
+	layout.add_child(garage_stats_label)
+	var engine_row := HBoxContainer.new()
+	layout.add_child(engine_row)
+	garage_engine_button = Button.new()
+	garage_engine_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	garage_engine_button.custom_minimum_size.y = 48
+	garage_engine_button.pressed.connect(func() -> void: _buy_garage_upgrade("engine"))
+	engine_row.add_child(garage_engine_button)
+	garage_handling_button = Button.new()
+	garage_handling_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	garage_handling_button.custom_minimum_size.y = 48
+	garage_handling_button.pressed.connect(func() -> void: _buy_garage_upgrade("handling"))
+	engine_row.add_child(garage_handling_button)
+	garage_nitro_button = Button.new()
+	garage_nitro_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	garage_nitro_button.custom_minimum_size.y = 48
+	garage_nitro_button.pressed.connect(func() -> void: _buy_garage_upgrade("nitro"))
+	layout.add_child(garage_nitro_button)
+	var actions := HBoxContainer.new()
+	layout.add_child(actions)
+	var next_car := Button.new()
+	next_car.text = "FAHRZEUG WECHSELN  ›"
+	next_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_car.custom_minimum_size.y = 52
+	next_car.pressed.connect(_garage_next_car)
+	actions.add_child(next_car)
+	var close := Button.new()
+	close.text = "ZURÜCK"
+	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close.custom_minimum_size.y = 52
+	close.pressed.connect(_close_garage)
+	actions.add_child(close)
+	_refresh_garage()
+
+func _open_garage() -> void:
+	if race_started or race_finished:
+		return
+	garage_panel.visible = true
+	car_select_button.visible = false
+	track_select_button.visible = false
+	start_button.visible = false
+	car_info_label.visible = false
+	_refresh_garage()
+
+func _close_garage() -> void:
+	garage_panel.visible = false
+	car_select_button.visible = true
+	track_select_button.visible = true
+	start_button.visible = true
+	car_info_label.visible = true
+
+func _garage_next_car() -> void:
+	selected_car = (selected_car + 1) % CAR_NAMES.size()
+	_save_selected_car()
+	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
+	_apply_car_appearance()
+	_refresh_car_info()
+	_refresh_garage()
+
+func _buy_garage_upgrade(kind: String) -> void:
+	var levels: Array[int]
+	match kind:
+		"engine": levels = garage_engine_levels
+		"handling": levels = garage_handling_levels
+		"nitro": levels = garage_nitro_levels
+		_: return
+	var level := levels[selected_car]
+	if level >= 5:
+		return
+	var cost := 250 + level * 200
+	if garage_credits < cost:
+		garage_stats_label.text = "NICHT GENUG CREDITS – GEWINNE RENNEN FÜR MEHR GUTHABEN."
+		return
+	garage_credits -= cost
+	levels[selected_car] = level + 1
+	_save_garage_data()
+	_refresh_garage()
+	_refresh_car_info()
+
+func _refresh_garage() -> void:
+	if garage_balance_label == null:
+		return
+	var engine := garage_engine_levels[selected_car]
+	var handling := garage_handling_levels[selected_car]
+	var nitro_level := garage_nitro_levels[selected_car]
+	garage_balance_label.text = "KONTO  /  %d CREDITS" % garage_credits
+	garage_vehicle_label.text = "%s   •   %d / %d" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size()]
+	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
+	garage_stats_label.text = "V-MAX  %d KM/H     BESCHLEUNIGUNG  STUFE %d\nLENKUNG  STUFE %d     NITRO  STUFE %d\nUPGRADES VERBESSERN DEIN FAHRZEUG DAUERHAFT." % [int(_car_top_speed(selected_car)), engine, handling, nitro_level]
+	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "%d CREDITS" % (250 + engine * 200)]
+	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "%d CREDITS" % (250 + handling * 200)]
+	garage_nitro_button.text = "NITRO-SYSTEM  %d/5   •   %s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "%d CREDITS" % (250 + nitro_level * 200)]
+
+func _car_top_speed(index: int) -> float:
+	return float(CAR_TOP_SPEEDS[index]) + float(garage_engine_levels[index]) * 7.0
+
+func _car_acceleration(index: int) -> float:
+	return float(CAR_ACCELERATION[index]) * (1.0 + float(garage_engine_levels[index]) * 0.07)
+
+func _car_steering(index: int) -> float:
+	return float(CAR_STEERING[index]) * (1.0 + float(garage_handling_levels[index]) * 0.06)
+
+func _car_nitro_limit(index: int) -> float:
+	return float(CAR_NITRO_LIMITS[index]) + float(garage_nitro_levels[index]) * 12.0
+
 func _get_installed_version() -> String:
-	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
-		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
-		if version_file != null:
-			var saved_version := version_file.get_as_text().strip_edges()
-			if not saved_version.is_empty() and _is_newer_version(saved_version, APP_VERSION):
-				return saved_version
 	return APP_VERSION
+
 func _setup_updater() -> void:
 	update_request = HTTPRequest.new()
 	update_request.timeout = 25.0
@@ -456,21 +1058,43 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 		update_status.text = "Update-Server nicht erreichbar"
 		return
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("version") or not parsed.has("pack_url"):
+	if typeof(parsed) != TYPE_DICTIONARY:
 		update_status.text = "Update-Information ungültig"
 		return
-	var remote_version := str(parsed["version"])
-	var installed_version := APP_VERSION
+
+	var remote_app_version := str(parsed.get("app_version", parsed.get("version", ""))).strip_edges()
+	var apk_url := str(parsed.get("apk_url", "")).strip_edges()
+	var apk_sha256 := str(parsed.get("apk_sha256", "")).strip_edges()
+	if OS.has_feature("android") and not remote_app_version.is_empty() and _is_newer_version(remote_app_version, APP_VERSION):
+		if apk_url.is_empty() or apk_sha256.length() != 64 or not apk_sha256.is_valid_hex_number(false):
+			update_status.text = "Android-Update unvollständig oder nicht abgesichert"
+			return
+		if apk_installer == null or not apk_installer.is_available():
+			update_status.text = "Android-Installer ist nicht verfügbar"
+			return
+		update_status.text = "Lade und prüfe Android-Update " + remote_app_version + " ..."
+		if apk_installer.download_and_install(apk_url, apk_sha256):
+			return
+		update_status.text = "APK-Update konnte nicht gestartet werden"
+		return
+
+	var remote_content_version := str(parsed.get("content_version", parsed.get("version", ""))).strip_edges()
+	var pack_url := str(parsed.get("pack_url", "")).strip_edges()
+	if remote_content_version.is_empty() or pack_url.is_empty():
+		update_status.text = "Update-Information ungültig"
+		return
+	var installed_content_version := CONTENT_VERSION
 	if FileAccess.file_exists(INSTALLED_CONTENT_VERSION_FILE):
 		var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.READ)
 		if version_file != null:
 			var saved_version := version_file.get_as_text().strip_edges()
-			if _is_newer_version(saved_version, installed_version):
-				installed_version = saved_version
-	if not _is_newer_version(remote_version, installed_version):
+			if not saved_version.is_empty() and _is_newer_version(saved_version, installed_content_version):
+				installed_content_version = saved_version
+	if not _is_newer_version(remote_content_version, installed_content_version):
 		update_status.text = "Du hast die aktuelle Version"
 		return
-	update_status.text = "Lade Spielinhalte " + remote_version + " ..."
+
+	update_status.text = "Lade Spielinhalte " + remote_content_version + " ..."
 	var download := HTTPRequest.new()
 	download.timeout = 120.0
 	download.download_file = "user://echo_shift_update.pck"
@@ -483,15 +1107,23 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 		var pack_path := ProjectSettings.globalize_path("user://echo_shift_update.pck")
 		if ProjectSettings.load_resource_pack(pack_path, true):
 			var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.WRITE)
-			if version_file != null:
-				version_file.store_string(remote_version)
-				version_file.close()
-			update_status.text = "Spielinhalte aktualisiert – Neustart empfohlen"
+			if version_file == null:
+				update_status.text = "Update geladen, Versionsspeicherung fehlgeschlagen"
+				download.queue_free()
+				return
+			version_file.store_string(remote_content_version)
+			version_file.close()
+			update_status.text = "Spielinhalte aktualisiert – starte neu ..."
+			download.queue_free()
+			# Reload the active scene so replaced scenes/resources are used immediately.
+			# The autoload bootstrap will also load the cached pack on the next app launch.
+			get_tree().call_deferred("reload_current_scene")
+			return
 		else:
 			update_status.text = "Update-Datei konnte nicht geladen werden"
 		download.queue_free()
 	)
-	var download_error := download.request(str(parsed["pack_url"]))
+	var download_error := download.request(pack_url)
 	if download_error != OK:
 		update_status.text = "Download konnte nicht gestartet werden"
 		download.queue_free()
@@ -542,12 +1174,12 @@ func _physics_process(delta: float) -> void:
 	if braking > 0:
 		target_speed = 45.0
 	elif throttle > 0:
-		target_speed = CAR_TOP_SPEEDS[selected_car]
-	var acceleration_rate: float = 160.0 if braking > 0 else float(CAR_ACCELERATION[selected_car])
+		target_speed = _car_top_speed(selected_car)
+	var acceleration_rate: float = 160.0 if braking > 0 else _car_acceleration(selected_car)
 	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
-		speed = minf(CAR_NITRO_LIMITS[selected_car],speed+105.0*delta)
-	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * float(CAR_STEERING[selected_car]) * delta
+		speed = minf(_car_nitro_limit(selected_car),speed+105.0*delta)
+	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * _car_steering(selected_car) * delta
 	# Road-edge contact now has a real driving consequence instead of silently
 	# clamping the car: lose speed and get pushed back toward the racing line.
 	if absf(next_x) > 6.55:
@@ -597,6 +1229,8 @@ func _physics_process(delta: float) -> void:
 			_save_best_time()
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
+		garage_credits += 350
+		_save_garage_data()
 		_save_career_stats()
 		var car_record: bool = car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
 		if car_record:
@@ -654,33 +1288,77 @@ func _cycle_car() -> void:
 	_refresh_car_info()
 
 func _apply_car_appearance() -> void:
-	var body := player.get_node("Main body") as MeshInstance3D
-	var body_mesh := body.mesh as BoxMesh
+	for old_part in car_style_root.get_children():
+		old_part.queue_free()
+	# Rebuild the shell whenever the selected garage car changes.
+	var previous_body := player.get_node_or_null("Sculpted tapered GT body")
+	if previous_body != null:
+		player.remove_child(previous_body)
+		previous_body.queue_free()
+	_build_sculpted_body(player, _material(CAR_COLORS[selected_car], 0.82))
+	var body := player.get_node("Sculpted tapered GT body") as MeshInstance3D
 	var cabin := player.get_node("Cabin") as MeshInstance3D
 	var cabin_mesh := cabin.mesh as BoxMesh
+	cabin.visible = false
+	var windshield_brow := player.get_node("Windshield brow") as MeshInstance3D
+	windshield_brow.visible = false
+	var rear_glass := player.get_node("Rear glass") as MeshInstance3D
+	rear_glass.visible = false
+	_build_rival_canopy(car_style_root, _material(Color(0.012, 0.055, 0.085), 0.92), selected_car)
 	var spoiler := player.get_node("Rear spoiler") as MeshInstance3D
 	var spoiler_mesh := spoiler.mesh as BoxMesh
+	var splitter := player.get_node("Front splitter") as MeshInstance3D
+	var splitter_mesh := splitter.mesh as BoxMesh
+	var diffuser := player.get_node("Rear diffuser") as MeshInstance3D
+	var diffuser_mesh := diffuser.mesh as BoxMesh
+	var wheels := player.find_children("Wheel", "MeshInstance3D", false, false)
 	var body_material := body.material_override as StandardMaterial3D
+	var dark_mat := _material(Color(0.012, 0.02, 0.035), 0.85)
 	body_material.albedo_color = CAR_COLORS[selected_car]
 	match selected_car:
 		0: # NEON GT: balanced street racer
-			body_mesh.size = Vector3(2.15, 0.55, 4.4)
 			cabin_mesh.size = Vector3(1.55, 0.65, 2.0)
 			cabin.position = Vector3(0, 0.52, -0.25)
 			spoiler_mesh.size = Vector3(2.05, 0.12, 0.48)
 			spoiler.position = Vector3(0, 0.82, 1.72)
+			splitter_mesh.size = Vector3(2.25, 0.12, 0.42)
+			diffuser_mesh.size = Vector3(2.0, 0.18, 0.35)
+			for wheel in wheels:
+				wheel.scale = Vector3.ONE
+			var accent := _emission_material(Color(0.0, 0.82, 1.0), 2.4)
+			_box_at(car_style_root, "GT hood vents", Vector3(0.16, 0.055, 0.72), Vector3(-0.58, 0.31, -1.05), accent)
+			_box_at(car_style_root, "GT hood vent R", Vector3(0.16, 0.055, 0.72), Vector3(0.58, 0.31, -1.05), accent)
+			_box_at(car_style_root, "GT rear fins", Vector3(0.12, 0.3, 0.82), Vector3(-0.82, 0.12, 1.45), dark_mat)
+			_box_at(car_style_root, "GT rear fin R", Vector3(0.12, 0.3, 0.82), Vector3(0.82, 0.12, 1.45), dark_mat)
 		1: # VORTEX: wider, lower, long-bodied speed machine
-			body_mesh.size = Vector3(2.3, 0.42, 4.85)
 			cabin_mesh.size = Vector3(1.62, 0.48, 1.72)
 			cabin.position = Vector3(0, 0.43, -0.42)
 			spoiler_mesh.size = Vector3(2.3, 0.16, 0.62)
 			spoiler.position = Vector3(0, 0.72, 1.9)
+			splitter_mesh.size = Vector3(2.48, 0.1, 0.68)
+			diffuser_mesh.size = Vector3(2.2, 0.2, 0.52)
+			for wheel in wheels:
+				wheel.scale = Vector3(1.12, 1.0, 1.08)
+			var vortex_glow := _emission_material(Color(1.0, 0.16, 0.035), 2.8)
+			_box_at(car_style_root, "Vortex side blade L", Vector3(0.16, 0.42, 2.8), Vector3(-1.18, 0.0, 0.05), dark_mat)
+			_box_at(car_style_root, "Vortex side blade R", Vector3(0.16, 0.42, 2.8), Vector3(1.18, 0.0, 0.05), dark_mat)
+			_box_at(car_style_root, "Vortex roof spine", Vector3(0.12, 0.06, 1.35), Vector3(0, 0.69, -0.38), vortex_glow)
+			_box_at(car_style_root, "Vortex rear exhaust L", Vector3(0.28, 0.16, 0.22), Vector3(-0.62, -0.12, 2.22), vortex_glow)
+			_box_at(car_style_root, "Vortex rear exhaust R", Vector3(0.28, 0.16, 0.22), Vector3(0.62, -0.12, 2.22), vortex_glow)
 		2: # PHANTOM: compact coupe with a taller canopy
-			body_mesh.size = Vector3(1.98, 0.68, 4.05)
 			cabin_mesh.size = Vector3(1.48, 0.82, 1.88)
 			cabin.position = Vector3(0, 0.65, -0.18)
 			spoiler_mesh.size = Vector3(1.72, 0.1, 0.38)
 			spoiler.position = Vector3(0, 0.96, 1.58)
+			splitter_mesh.size = Vector3(2.05, 0.14, 0.34)
+			diffuser_mesh.size = Vector3(1.82, 0.22, 0.42)
+			for wheel in wheels:
+				wheel.scale = Vector3(0.9, 1.12, 0.94)
+			var phantom_glow := _emission_material(Color(0.62, 0.22, 1.0), 2.6)
+			_box_at(car_style_root, "Phantom roof spine", Vector3(0.1, 0.055, 1.45), Vector3(0, 1.08, -0.22), phantom_glow)
+			_box_at(car_style_root, "Phantom front fender L", Vector3(0.18, 0.34, 1.15), Vector3(-1.02, 0.22, -1.18), dark_mat)
+			_box_at(car_style_root, "Phantom front fender R", Vector3(0.18, 0.34, 1.15), Vector3(1.02, 0.22, -1.18), dark_mat)
+			_box_at(car_style_root, "Phantom engine cover", Vector3(1.05, 0.12, 0.82), Vector3(0, 0.39, 1.1), dark_mat)
 
 func _refresh_car_info() -> void:
 	if car_info_label == null:
@@ -692,7 +1370,7 @@ func _refresh_car_info() -> void:
 	]
 	var handling := ["LENKUNG: AUSGEWOGEN", "LENKUNG: PRÄZISE", "LENKUNG: AGIL"]
 	var record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
-	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\n%s\nBESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(CAR_TOP_SPEEDS[selected_car]), int(CAR_NITRO_LIMITS[selected_car]), handling[selected_car], record_text, total_wins]
+	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\nMOTOR %d/5  •  FAHRWERK %d/5\nBESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), garage_engine_levels[selected_car], garage_handling_levels[selected_car], record_text, total_wins]
 
 func _start_race() -> void:
 	if race_started or race_finished:
