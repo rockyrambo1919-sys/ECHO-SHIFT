@@ -288,12 +288,21 @@ func _rebuild_track_scenery() -> void:
 func _build_track_scenery(z: float) -> void:
 	for side in [-1.0, 1.0]:
 		var x := float(side) * randf_range(19.0, 31.0)
+		var rail_mat := _material(Color(0.16, 0.2, 0.27) if selected_track == 2 else Color(0.24, 0.19, 0.13) if selected_track == 1 else Color(0.045, 0.09, 0.14), 0.62)
+		var rail_glow := _emission_material(TRACK_GLOW_COLORS[selected_track], 1.15)
+		_box_at(track_scenery_root, "Track safety barrier", Vector3(0.42, 0.9, 28.0), Vector3(float(side) * 11.6, 0.15, -z - 12.0), rail_mat)
+		for marker_z in [-3.0, -15.0, -27.0]:
+			_box_at(track_scenery_root, "Barrier reflector", Vector3(0.12, 0.18, 0.55), Vector3(float(side) * 11.34, 0.32, -z + marker_z), rail_glow)
 		if selected_track == 1:
 			var rock_mat := _material(Color(randf_range(0.28, 0.48), randf_range(0.13, 0.23), randf_range(0.055, 0.11)), 0.0)
 			var rock := _box_at(track_scenery_root, "Desert rock", Vector3(randf_range(7.0, 13.0), randf_range(8.0, 22.0), randf_range(9.0, 17.0)), Vector3(x, 3.5, -z), rock_mat)
 			rock.rotation.y = randf_range(-0.4, 0.4)
 			var dune_mat := _material(Color(0.52, 0.32, 0.14), 0.0)
 			_box_at(track_scenery_root, "Sand dune", Vector3(18.0, 2.0, 24.0), Vector3(x + side * 8.0, -0.15, -z - 18.0), dune_mat)
+			if z > 0.0 and int(z) % 480 == 0:
+				var cactus_mat := _material(Color(0.16, 0.31, 0.13), 0.0)
+				_box_at(track_scenery_root, "Desert cactus", Vector3(0.75, 5.2, 0.75), Vector3(x + side * 5.0, 2.6, -z - 5.0), cactus_mat)
+				_box_at(track_scenery_root, "Cactus arm", Vector3(2.2, 0.55, 0.65), Vector3(x + side * 5.9, 3.0, -z - 5.0), cactus_mat)
 		else:
 			var trunk_mat := _material(Color(0.18, 0.24, 0.29), 0.0)
 			var ice_mat := _material(Color(0.58, 0.82, 0.94), 0.12)
@@ -308,6 +317,16 @@ func _build_track_scenery(z: float) -> void:
 			crown.position = Vector3(x, 8.0, -z)
 			crown.material_override = ice_mat
 			track_scenery_root.add_child(crown)
+			if z > 0.0 and int(z) % 480 == 0:
+				var crystal := MeshInstance3D.new()
+				crystal.name = "Ice crystal landmark"
+				var crystal_mesh := PrismMesh.new()
+				crystal_mesh.size = Vector3(3.0, 8.0, 2.0)
+				crystal.mesh = crystal_mesh
+				crystal.position = Vector3(x + side * 6.0, 3.8, -z - 8.0)
+				crystal.rotation_degrees = Vector3(0, 24.0, 8.0)
+				crystal.material_override = _emission_material(Color(0.35, 0.78, 1.0), 1.3)
+				track_scenery_root.add_child(crystal)
 
 func _build_streetlights(z: float) -> void:
 	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
@@ -327,8 +346,16 @@ func _build_city_block(z: float) -> void:
 		var building_mat := _material(Color(randf_range(0.025,0.07), randf_range(0.035,0.08), randf_range(0.09,0.19)), 0.3)
 		_box_at(track_scenery_root, "Tower", Vector3(w,h,d), Vector3(x,h/2-0.8,-z), building_mat)
 		var glow := _emission_material([Color(0.0,0.65,1.0),Color(1.0,0.08,0.55),Color(0.55,0.2,1.0)].pick_random(), 1.5)
-		# One large illuminated facade panel instead of dozens of tiny meshes.
+		# A bold sign and a small set of lit window bands give each tower a readable silhouette.
 		_box_at(track_scenery_root, "Neon facade", Vector3(w * 0.62, h * 0.68, 0.08), Vector3(x, h * 0.52, -z - d / 2.0 - 0.06), glow)
+		var window_mat := _emission_material(Color(0.12, 0.55, 0.82) if randf() > 0.35 else Color(0.92, 0.18, 0.58), 0.85)
+		for floor_index in range(1, 4):
+			var window_y := h * float(floor_index) * 0.2
+			_box_at(track_scenery_root, "Tower window band", Vector3(w * 0.72, 0.16, 0.1), Vector3(x, window_y, -z - d / 2.0 - 0.13), window_mat)
+		var roof_mat := _material(Color(0.025, 0.035, 0.07), 0.65)
+		_box_at(track_scenery_root, "Tower rooftop", Vector3(w * 0.72, 0.35, d * 0.72), Vector3(x, h + 0.18, -z), roof_mat)
+		if h > 32.0:
+			_box_at(track_scenery_root, "Tower antenna", Vector3(0.16, 4.5, 0.16), Vector3(x, h + 2.5, -z), glow)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
