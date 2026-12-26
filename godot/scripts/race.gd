@@ -555,6 +555,7 @@ func _build_detailed_wheel(parent: Node3D, x: float, z: float, tire_mat: Materia
 	parent.add_child(caliper)
 
 func _build_rivals() -> void:
+	var player_car_selection := selected_car
 	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
 	var lanes := [-4.2, 0.0, 4.2]
 	for i in range(3):
@@ -568,6 +569,8 @@ func _build_rivals() -> void:
 		var aero := _material(Color(0.01, 0.018, 0.03), 0.86)
 		var trim := _material(Color(0.5, 0.58, 0.66), 0.9)
 		var glow := _emission_material(colors[i].lightened(0.3), 2.5)
+		# Give each rival a distinct body silhouette from the three garage designs.
+		selected_car = i
 		_build_sculpted_body(rival, paint)
 		var rival_body := rival.get_node("Sculpted tapered GT body") as MeshInstance3D
 		rival_body.name = "Sculpted rival body"
@@ -587,6 +590,7 @@ func _build_rivals() -> void:
 		elif i == 2:
 			_box_at(rival, "Prototype spine", Vector3(0.18, 0.28, 2.35), Vector3(0, 0.82, 0.05), aero)
 		rivals.append(rival)
+	selected_car = player_car_selection
 
 func _build_finish_gate() -> void:
 	var gate_mat := _emission_material(Color(0.0, 0.9, 1.0), 3.0)
