@@ -786,17 +786,21 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 	if not _is_newer_version(remote_version, installed_version):
 		update_status.text = "Du hast die aktuelle Version"
 		return
-	# Prefer a complete Android package update when the release manifest provides one.
-	# The content-pack updater remains available for platforms/builds without an APK URL.
-	var apk_url := str(parsed.get("apk_url", ""))
-	if OS.has_feature("android") and not apk_url.is_empty():
-		if apk_installer != null and apk_installer.is_available():
-			update_status.text = "Lade Android-Update " + remote_version + " ..."
-			if apk_installer.download_and_install(apk_url):
-				return
-			update_status.text = "APK-Update konnte nicht gestartet werden"
+	# Android builds must receive a complete APK. A PCK cannot replace native
+	# code, export settings or installer components, so never report it as an
+	# Android app update.
+	var apk_url := str(parsed.get("apk_url", "")).strip_edges()
+	if OS.has_feature("android"):
+		if apk_url.is_empty():
+			update_status.text = "Kein vollständiges Android-Update verfügbar"
 			return
-		update_status.text = "Android-Update ist in dieser Version nicht verfügbar"
+		if apk_installer == null or not apk_installer.is_available():
+			update_status.text = "Android-Installer ist nicht verfügbar"
+			return
+		update_status.text = "Lade Android-Update " + remote_version + " ..."
+		if apk_installer.download_and_install(apk_url):
+			return
+		update_status.text = "APK-Update konnte nicht gestartet werden"
 		return
 	update_status.text = "Lade Spielinhalte " + remote_version + " ..."
 	var download := HTTPRequest.new()
