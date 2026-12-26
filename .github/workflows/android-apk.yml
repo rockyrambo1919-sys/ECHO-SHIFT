@@ -18,6 +18,9 @@ on:
 permissions:
   contents: write
 
+env:
+  ECHO_SHIFT_VERSION: '1.2.0'
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -79,8 +82,8 @@ jobs:
               'keystore/release_password=""': 'keystore/release_password="' + os.environ["KEY_PASSWORD"].replace("\\", "\\\\").replace('"', '\\"') + '"',
               'package/name="ECHO SHIFT TEST 2"': 'package/name="ECHO SHIFT"',
               'package/unique_name="com.echoshift.racing.next.test2"': 'package/unique_name="com.echoshift.racing"',
-              'version/code=2': 'version/code=3',
-              'version/name="1.1.1-test2"': 'version/name="1.2.0"',
+              'version/code=2': 'version/code=' + os.environ["GITHUB_RUN_NUMBER"],
+              'version/name="1.1.1-test2"': 'version/name="' + os.environ["ECHO_SHIFT_VERSION"] + '"',
           }
           for old, new in replacements.items():
               if old not in s:
@@ -138,7 +141,7 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/ECHO_SHIFT.apk
       - name: Publish direct APK download
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/godot-3d-engine'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -157,6 +160,29 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             -H "Content-Type: application/vnd.android.package-archive" \
             --data-binary @build/ECHO_SHIFT.apk
+          MANIFEST_CURRENT=$(curl --fail-with-body -sS "$API/contents/updates/latest.json?ref=godot-3d-engine" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json")
+          MANIFEST_SHA=$(printf '%s' "$MANIFEST_CURRENT" | jq -er '.sha')
+          OLD_MANIFEST=$(printf '%s' "$MANIFEST_CURRENT" | jq -r '.content' | base64 -d)
+          CONTENT_VERSION=$(printf '%s' "$OLD_MANIFEST" | jq -r '.content_version // .version // "1.1.1"')
+          PACK_URL=$(printf '%s' "$OLD_MANIFEST" | jq -r '.pack_url // ""')
+          NEW_MANIFEST=$(jq -n \
+            --arg app_version "$ECHO_SHIFT_VERSION" \
+            --arg apk_url "https://github.com/$GH_REPO/releases/download/$TAG/ECHO_SHIFT.apk" \
+            --arg content_version "$CONTENT_VERSION" \
+            --arg pack_url "$PACK_URL" \
+            '{app_version:$app_version,apk_url:$apk_url,content_version:$content_version,pack_url:$pack_url,notes:"ECHO SHIFT Android update"}')
+          ENCODED_MANIFEST=$(printf '%s' "$NEW_MANIFEST" | base64 -w 0)
+          MANIFEST_BODY=$(jq -n --arg message "Publish ECHO SHIFT Android update $ECHO_SHIFT_VERSION" \
+            --arg content "$ENCODED_MANIFEST" --arg sha "$MANIFEST_SHA" \
+            --arg branch "godot-3d-engine" \
+            '{message:$message,content:$content,sha:$sha,branch:$branch}')
+          curl --fail-with-body -sS -X PUT "$API/contents/updates/latest.json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -d "$MANIFEST_BODY"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
