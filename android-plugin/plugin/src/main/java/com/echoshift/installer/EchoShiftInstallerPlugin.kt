@@ -13,12 +13,13 @@ import org.godotengine.godot.plugin.UsedByGodot
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 class EchoShiftInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginName() = "EchoShiftInstaller"
 
     @UsedByGodot
-    fun downloadAndInstallApk(apkUrl: String) {
+    fun downloadAndInstallApk(apkUrl: String, expectedSha256: String) {
         val host = activity
         if (host == null) {
             showMessage("Android-Aktivität ist nicht verfügbar")
@@ -28,14 +29,19 @@ class EchoShiftInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
             showMessage("Update-Link ist nicht sicher")
             return
         }
+        if (!expectedSha256.matches(Regex("(?i)^[a-f0-9]{64}$"))) {
+            showMessage("Update-Prüfsumme fehlt oder ist ungültig")
+            return
+        }
         Thread {
             var connection: HttpURLConnection? = null
+            val updatesDir = File(host.cacheDir, "updates")
+            val tempFile = File(updatesDir, "ECHO_SHIFT_update.apk.part")
+            val apkFile = File(updatesDir, "ECHO_SHIFT_update.apk")
             try {
-                val updatesDir = File(host.cacheDir, "updates")
                 if (!updatesDir.exists() && !updatesDir.mkdirs()) {
                     throw IllegalStateException("Update-Ordner konnte nicht erstellt werden")
                 }
-                val apkFile = File(updatesDir, "ECHO_SHIFT_update.apk")
                 connection = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
                     readTimeout = 120000
@@ -45,12 +51,43 @@ class EchoShiftInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
                 if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                     throw IllegalStateException("HTTP ${connection.responseCode}")
                 }
-                connection.inputStream.use { input ->
-                    apkFile.outputStream().use { output -> input.copyTo(output) }
+                val declaredLength = connection.contentLengthLong
+                if (declaredLength > MAX_APK_BYTES) {
+                    throw IllegalStateException("APK ist zu groß")
                 }
-                if (apkFile.length() < 1024L) throw IllegalStateException("APK-Datei ist unvollständig")
+                val digest = MessageDigest.getInstance("SHA-256")
+                var downloaded = 0L
+                connection.inputStream.use { input ->
+                    tempFile.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            downloaded += count
+                            if (downloaded > MAX_APK_BYTES) {
+                                throw IllegalStateException("APK überschreitet die Größenbegrenzung")
+                            }
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                if (downloaded < 1024L || (declaredLength >= 0 && downloaded != declaredLength)) {
+                    throw IllegalStateException("APK-Datei ist unvollständig")
+                }
+                val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+                if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
+                    throw SecurityException("SHA-256-Prüfung fehlgeschlagen – Update verworfen")
+                }
+                if (apkFile.exists() && !apkFile.delete()) {
+                    throw IllegalStateException("Alte Update-Datei konnte nicht ersetzt werden")
+                }
+                if (!tempFile.renameTo(apkFile)) {
+                    throw IllegalStateException("Geprüfte APK konnte nicht gespeichert werden")
+                }
                 host.runOnUiThread { launchInstaller(host, apkFile) }
             } catch (error: Exception) {
+                tempFile.delete()
                 val message = "APK-Update fehlgeschlagen: ${error.message ?: "unbekannter Fehler"}"
                 host.runOnUiThread { Toast.makeText(host, message, Toast.LENGTH_LONG).show() }
             } finally {
@@ -80,5 +117,9 @@ class EchoShiftInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
     private fun showMessage(message: String) {
         val host = activity ?: return
         host.runOnUiThread { Toast.makeText(host, message, Toast.LENGTH_LONG).show() }
+    }
+
+    companion object {
+        private const val MAX_APK_BYTES = 300L * 1024L * 1024L
     }
 }
