@@ -1000,10 +1000,18 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 		var pack_path := ProjectSettings.globalize_path("user://echo_shift_update.pck")
 		if ProjectSettings.load_resource_pack(pack_path, true):
 			var version_file := FileAccess.open(INSTALLED_CONTENT_VERSION_FILE, FileAccess.WRITE)
-			if version_file != null:
-				version_file.store_string(remote_content_version)
-				version_file.close()
-			update_status.text = "Spielinhalte aktualisiert – Neustart empfohlen"
+			if version_file == null:
+				update_status.text = "Update geladen, Versionsspeicherung fehlgeschlagen"
+				download.queue_free()
+				return
+			version_file.store_string(remote_content_version)
+			version_file.close()
+			update_status.text = "Spielinhalte aktualisiert – starte neu ..."
+			download.queue_free()
+			# Reload the active scene so replaced scenes/resources are used immediately.
+			# The autoload bootstrap will also load the cached pack on the next app launch.
+			get_tree().call_deferred("reload_current_scene")
+			return
 		else:
 			update_status.text = "Update-Datei konnte nicht geladen werden"
 		download.queue_free()
