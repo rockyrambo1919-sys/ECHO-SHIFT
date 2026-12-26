@@ -641,6 +641,8 @@ func _build_rivals() -> void:
 		_build_headlamp(rival, "Headlight L", -0.62, -2.1, glow)
 		_build_headlamp(rival, "Headlight R", 0.62, -2.1, glow)
 		_build_rear_lightbar(rival, _emission_material(Color(1, 0.02, 0.04), 2.8), 1.35, 2.1)
+		_build_exhaust_tip(rival, -0.55, 2.13, trim, aero)
+		_build_exhaust_tip(rival, 0.55, 2.13, trim, aero)
 		if i == 1:
 			_box_at(rival, "Rally roof intake", Vector3(0.62, 0.22, 0.68), Vector3(0, 0.83, -0.18), aero)
 		elif i == 2:
