@@ -901,52 +901,55 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 
 func _build_garage_panel() -> void:
 	garage_panel = PanelContainer.new()
-	garage_panel.anchor_left = 0.5
-	garage_panel.anchor_top = 0.5
-	garage_panel.anchor_right = 0.5
-	garage_panel.anchor_bottom = 0.5
-	garage_panel.offset_left = -300
-	garage_panel.offset_top = -220
-	garage_panel.offset_right = 300
-	garage_panel.offset_bottom = 220
+	# Use viewport-relative bounds so the garage fits both phone orientations.
+	garage_panel.anchor_left = 0.04
+	garage_panel.anchor_top = 0.06
+	garage_panel.anchor_right = 0.96
+	garage_panel.anchor_bottom = 0.94
+	garage_panel.offset_left = 0
+	garage_panel.offset_top = 0
+	garage_panel.offset_right = 0
+	garage_panel.offset_bottom = 0
 	garage_panel.visible = false
 	garage_panel.z_index = 20
 	hud.add_child(garage_panel)
+	var compact := get_viewport_rect().size.x < 600.0
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 10)
+	layout.add_theme_constant_override("separation", 6 if compact else 10)
 	garage_panel.add_child(layout)
 	var heading := Label.new()
 	heading.text = "ECHO SHIFT  /  FAHRZEUG-GARAGE"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_font_size_override("font_size", 19 if compact else 24)
 	layout.add_child(heading)
 	garage_balance_label = Label.new()
 	garage_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	garage_balance_label.add_theme_font_size_override("font_size", 19)
+	garage_balance_label.add_theme_font_size_override("font_size", 16 if compact else 19)
 	layout.add_child(garage_balance_label)
 	garage_vehicle_label = Label.new()
 	garage_vehicle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	garage_vehicle_label.add_theme_font_size_override("font_size", 22)
+	garage_vehicle_label.add_theme_font_size_override("font_size", 18 if compact else 22)
 	layout.add_child(garage_vehicle_label)
 	garage_stats_label = Label.new()
 	garage_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	garage_stats_label.add_theme_font_size_override("font_size", 16)
+	garage_stats_label.add_theme_font_size_override("font_size", 14 if compact else 16)
+	garage_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(garage_stats_label)
 	var engine_row := HBoxContainer.new()
 	layout.add_child(engine_row)
 	garage_engine_button = Button.new()
 	garage_engine_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_engine_button.custom_minimum_size.y = 48
+	garage_engine_button.custom_minimum_size.y = 44 if compact else 48
 	garage_engine_button.pressed.connect(func() -> void: _buy_garage_upgrade("engine"))
 	engine_row.add_child(garage_engine_button)
 	garage_handling_button = Button.new()
 	garage_handling_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_handling_button.custom_minimum_size.y = 48
+	garage_handling_button.custom_minimum_size.y = 44 if compact else 48
 	garage_handling_button.pressed.connect(func() -> void: _buy_garage_upgrade("handling"))
 	engine_row.add_child(garage_handling_button)
 	garage_nitro_button = Button.new()
 	garage_nitro_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_nitro_button.custom_minimum_size.y = 48
+	garage_nitro_button.custom_minimum_size.y = 44 if compact else 48
 	garage_nitro_button.pressed.connect(func() -> void: _buy_garage_upgrade("nitro"))
 	layout.add_child(garage_nitro_button)
 	var actions := HBoxContainer.new()
@@ -954,13 +957,13 @@ func _build_garage_panel() -> void:
 	var next_car := Button.new()
 	next_car.text = "FAHRZEUG WECHSELN  ›"
 	next_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	next_car.custom_minimum_size.y = 52
+	next_car.custom_minimum_size.y = 46 if compact else 52
 	next_car.pressed.connect(_garage_next_car)
 	actions.add_child(next_car)
 	var close := Button.new()
 	close.text = "ZURÜCK"
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	close.custom_minimum_size.y = 52
+	close.custom_minimum_size.y = 46 if compact else 52
 	close.pressed.connect(_close_garage)
 	actions.add_child(close)
 	_refresh_garage()
