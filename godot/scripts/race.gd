@@ -423,7 +423,7 @@ func _build_sculpted_body(parent: Node3D, paint: StandardMaterial3D) -> void:
 		var z: float = station.x
 		var half_width: float = station.y
 		var top: float = station.z
-		var bevel: float = minf(0.16, half_width * 0.22, (top + 0.16) * 0.22)
+		var bevel: float = minf(0.16, minf(half_width * 0.22, (top + 0.16) * 0.22))
 		var ring: Array[Vector3] = [
 			Vector3(-half_width + bevel, -0.16, z),
 			Vector3(-half_width, -0.16 + bevel, z),
