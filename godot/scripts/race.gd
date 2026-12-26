@@ -845,15 +845,16 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 
 	var remote_app_version := str(parsed.get("app_version", parsed.get("version", ""))).strip_edges()
 	var apk_url := str(parsed.get("apk_url", "")).strip_edges()
+	var apk_sha256 := str(parsed.get("apk_sha256", "")).strip_edges()
 	if OS.has_feature("android") and not remote_app_version.is_empty() and _is_newer_version(remote_app_version, APP_VERSION):
-		if apk_url.is_empty():
-			update_status.text = "Kein vollständiges Android-Update verfügbar"
+		if apk_url.is_empty() or apk_sha256.length() != 64 or not apk_sha256.is_valid_hex_number(false):
+			update_status.text = "Android-Update unvollständig oder nicht abgesichert"
 			return
 		if apk_installer == null or not apk_installer.is_available():
 			update_status.text = "Android-Installer ist nicht verfügbar"
 			return
-		update_status.text = "Lade Android-Update " + remote_app_version + " ..."
-		if apk_installer.download_and_install(apk_url):
+		update_status.text = "Lade und prüfe Android-Update " + remote_app_version + " ..."
+		if apk_installer.download_and_install(apk_url, apk_sha256):
 			return
 		update_status.text = "APK-Update konnte nicht gestartet werden"
 		return
