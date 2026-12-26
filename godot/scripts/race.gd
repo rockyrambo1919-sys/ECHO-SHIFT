@@ -362,33 +362,85 @@ func _build_player() -> void:
 	player.name = "PlayerCar"
 	player.position = Vector3(0, 0.65, 4)
 	add_child(player)
-	var body_mat := _material(CAR_COLORS[selected_car], 0.78)
-	var dark_mat := _material(Color(0.012,0.02,0.035), 0.85)
-	var glass_mat := _material(Color(0.025,0.12,0.19), 0.95)
-	_box_at(player, "Main body", Vector3(2.15,0.55,4.4), Vector3(0,0,0), body_mat)
-	_box_at(player, "Cabin", Vector3(1.55,0.65,2.0), Vector3(0,0.52,-0.25), glass_mat)
-	_box_at(player, "Front splitter", Vector3(2.25,0.12,0.42), Vector3(0,-0.2,-2.05), dark_mat)
-	_box_at(player, "Rear diffuser", Vector3(2.0,0.18,0.35), Vector3(0,-0.2,2.05), dark_mat)
-	for side in [-1.0,1.0]:
-		for z in [-1.35,1.35]:
-			var wheel := _box_at(player,"Wheel",Vector3(0.34,0.82,0.82),Vector3(side*1.08,-0.05,z),dark_mat)
-			wheel.rotation.z = PI/2
-	var light_mat := _emission_material(Color(0.0,0.85,1.0), 4.0)
-	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(-0.65,0.08,-2.23),light_mat)
-	_box_at(player,"Headlights",Vector3(0.48,0.1,0.08),Vector3(0.65,0.08,-2.23),light_mat)
-	var rear_mat := _emission_material(Color(1.0, 0.025, 0.06), 3.5)
-	_box_at(player,"Rear lightbar",Vector3(1.45,0.12,0.08),Vector3(0,0.12,2.23),rear_mat)
-	_box_at(player,"Rear spoiler",Vector3(2.05,0.12,0.48),Vector3(0,0.82,1.72),dark_mat)
-	_box_at(player,"Spoiler support L",Vector3(0.1,0.42,0.12),Vector3(-0.72,0.62,1.72),dark_mat)
-	_box_at(player,"Spoiler support R",Vector3(0.1,0.42,0.12),Vector3(0.72,0.62,1.72),dark_mat)
-	_box_at(player,"Left side skirt",Vector3(0.12,0.18,2.5),Vector3(-1.08,-0.2,0),dark_mat)
-	_box_at(player,"Right side skirt",Vector3(0.12,0.18,2.5),Vector3(1.08,-0.2,0),dark_mat)
-	var accent_mat := _emission_material(Color(0.0,0.72,1.0), 1.8)
-	_box_at(player,"Hood accent",Vector3(0.08,0.035,1.25),Vector3(0,0.29,-1.05),accent_mat)
+	var paint := _material(CAR_COLORS[selected_car], 0.82)
+	var dark := _material(Color(0.008, 0.014, 0.026), 0.9)
+	var glass := _material(Color(0.012, 0.055, 0.085), 0.92)
+	var carbon := _material(Color(0.035, 0.045, 0.06), 0.72)
+	var chrome := _material(Color(0.42, 0.52, 0.62), 0.92)
+	var headlight := _emission_material(Color(0.55, 0.9, 1.0), 3.2)
+	var rear_light := _emission_material(Color(1.0, 0.018, 0.045), 3.0)
+	# Low, sculpted GT base with separate hood, shoulders and rear deck.
+	_box_at(player, "Main body", Vector3(2.12, 0.48, 4.35), Vector3(0, 0.0, 0), paint)
+	_box_at(player, "Front hood", Vector3(1.82, 0.16, 1.52), Vector3(0, 0.29, -1.22), paint)
+	_box_at(player, "Rear deck", Vector3(1.86, 0.17, 0.92), Vector3(0, 0.3, 1.58), paint)
+	_box_at(player, "Cabin", Vector3(1.48, 0.62, 1.88), Vector3(0, 0.49, -0.22), glass)
+	_box_at(player, "Roof panel", Vector3(1.25, 0.09, 0.9), Vector3(0, 0.84, -0.18), paint)
+	_box_at(player, "Front bumper", Vector3(2.08, 0.25, 0.3), Vector3(0, -0.12, -2.12), dark)
+	_box_at(player, "Front splitter", Vector3(2.32, 0.09, 0.48), Vector3(0, -0.28, -2.13), carbon)
+	_box_at(player, "Rear diffuser", Vector3(1.9, 0.18, 0.42), Vector3(0, -0.22, 2.08), carbon)
+	_box_at(player, "Rear bumper", Vector3(2.05, 0.22, 0.26), Vector3(0, -0.08, 2.12), paint)
+	for side in [-1.0, 1.0]:
+		_box_at(player, "Front fender", Vector3(0.3, 0.24, 1.22), Vector3(side * 0.91, 0.23, -1.25), paint)
+		_box_at(player, "Rear haunch", Vector3(0.32, 0.25, 1.18), Vector3(side * 0.91, 0.22, 1.24), paint)
+		_box_at(player, "Side skirt", Vector3(0.13, 0.19, 2.35), Vector3(side * 1.04, -0.19, 0.0), carbon)
+		_box_at(player, "Side intake", Vector3(0.035, 0.22, 0.62), Vector3(side * 1.075, 0.02, 0.48), dark)
+		_box_at(player, "Mirror stem", Vector3(0.12, 0.12, 0.18), Vector3(side * 0.82, 0.52, -0.88), carbon)
+		_box_at(player, "Mirror", Vector3(0.2, 0.12, 0.28), Vector3(side * 0.92, 0.58, -0.88), paint)
+		for wz in [-1.38, 1.38]:
+			_build_detailed_wheel(player, side * 1.06, wz, dark, chrome, rear_light)
+	_box_at(player, "Windshield brow", Vector3(1.42, 0.08, 0.16), Vector3(0, 0.78, -1.12), dark)
+	_box_at(player, "Rear glass", Vector3(1.25, 0.06, 0.62), Vector3(0, 0.76, 0.62), glass)
+	_box_at(player, "Headlight L", Vector3(0.58, 0.1, 0.12), Vector3(-0.65, 0.19, -2.13), headlight)
+	_box_at(player, "Headlight R", Vector3(0.58, 0.1, 0.12), Vector3(0.65, 0.19, -2.13), headlight)
+	_box_at(player, "Rear lightbar", Vector3(1.55, 0.12, 0.1), Vector3(0, 0.2, 2.19), rear_light)
+	_box_at(player, "Exhaust L", Vector3(0.22, 0.16, 0.18), Vector3(-0.62, -0.12, 2.22), chrome)
+	_box_at(player, "Exhaust R", Vector3(0.22, 0.16, 0.18), Vector3(0.62, -0.12, 2.22), chrome)
+	_box_at(player, "Rear spoiler", Vector3(2.08, 0.12, 0.42), Vector3(0, 0.91, 1.72), carbon)
+	_box_at(player, "Spoiler support L", Vector3(0.1, 0.42, 0.12), Vector3(-0.72, 0.68, 1.72), carbon)
+	_box_at(player, "Spoiler support R", Vector3(0.1, 0.42, 0.12), Vector3(0.72, 0.68, 1.72), carbon)
+	_box_at(player, "Hood center crease", Vector3(0.045, 0.035, 1.15), Vector3(0, 0.39, -1.22), headlight)
 	car_style_root = Node3D.new()
 	car_style_root.name = "VehicleSpecificDesign"
 	player.add_child(car_style_root)
 	_apply_car_appearance()
+
+func _build_detailed_wheel(parent: Node3D, x: float, z: float, tire_mat: Material, rim_mat: Material, brake_mat: Material) -> void:
+	var tire := MeshInstance3D.new()
+	tire.name = "Wheel"
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = 0.43
+	tire_mesh.bottom_radius = 0.43
+	tire_mesh.height = 0.3
+	tire_mesh.radial_segments = 20
+	tire.mesh = tire_mesh
+	tire.rotation.z = PI / 2.0
+	tire.position = Vector3(x, -0.02, z)
+	tire.material_override = tire_mat
+	parent.add_child(tire)
+	var rim := MeshInstance3D.new()
+	rim.name = "Alloy rim"
+	var rim_mesh := CylinderMesh.new()
+	rim_mesh.top_radius = 0.285
+	rim_mesh.bottom_radius = 0.285
+	rim_mesh.height = 0.315
+	rim_mesh.radial_segments = 16
+	rim.mesh = rim_mesh
+	rim.rotation.z = PI / 2.0
+	rim.position = Vector3(x + signf(x) * 0.012, -0.02, z)
+	rim.material_override = rim_mat
+	parent.add_child(rim)
+	var hub := MeshInstance3D.new()
+	hub.name = "Wheel hub"
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.09
+	hub_mesh.bottom_radius = 0.09
+	hub_mesh.height = 0.33
+	hub_mesh.radial_segments = 12
+	hub.mesh = hub_mesh
+	hub.rotation.z = PI / 2.0
+	hub.position = Vector3(x + signf(x) * 0.025, -0.02, z)
+	hub.material_override = brake_mat
+	parent.add_child(hub)
 
 func _build_rivals() -> void:
 	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
@@ -399,35 +451,27 @@ func _build_rivals() -> void:
 		rival.position = Vector3(lanes[i], 0.65, -32.0 - i * 24.0)
 		rival_base_x.append(lanes[i])
 		add_child(rival)
-		var paint := _material(colors[i], 0.72)
-		var glass := _material(Color(0.025, 0.08, 0.13), 0.85)
-		_box_at(rival, "Body", Vector3(2.0, 0.55, 4.1), Vector3.ZERO, paint)
-		_box_at(rival, "Cabin", Vector3(1.45, 0.58, 1.8), Vector3(0, 0.48, -0.2), glass)
+		var paint := _material(colors[i], 0.78)
+		var glass := _material(Color(0.018, 0.065, 0.1), 0.9)
+		var aero := _material(Color(0.01, 0.018, 0.03), 0.86)
+		var trim := _material(Color(0.5, 0.58, 0.66), 0.9)
+		var glow := _emission_material(colors[i].lightened(0.3), 2.5)
+		_box_at(rival, "Body", Vector3(1.98, 0.48, 4.15), Vector3.ZERO, paint)
+		_box_at(rival, "Cabin", Vector3(1.42, 0.58, 1.82), Vector3(0, 0.48, -0.2), glass)
+		_box_at(rival, "Hood", Vector3(1.72, 0.14, 1.3), Vector3(0, 0.28, -1.25), paint)
+		_box_at(rival, "Front splitter", Vector3(2.18, 0.1, 0.42), Vector3(0, -0.24, -2.02), aero)
+		_box_at(rival, "Rear wing", Vector3(2.08, 0.13, 0.42), Vector3(0, 0.82, 1.7), aero)
 		for side in [-1.0, 1.0]:
-			for wz in [-1.25, 1.25]:
-				_box_at(rival, "Wheel", Vector3(0.3, 0.72, 0.72), Vector3(side * 1.02, -0.06, wz), glass)
-		var aero := _material(Color(0.012, 0.022, 0.038), 0.82)
-		var accent := _emission_material(colors[i].lightened(0.25), 2.0)
-		if i == 0:
-			# Rival one: low, wide GT silhouette with a pronounced rear wing.
-			_box_at(rival, "GT front splitter", Vector3(2.35, 0.12, 0.52), Vector3(0, -0.22, -2.05), aero)
-			_box_at(rival, "GT rear wing", Vector3(2.25, 0.14, 0.5), Vector3(0, 0.92, 1.72), aero)
-			_box_at(rival, "GT wing support L", Vector3(0.1, 0.42, 0.12), Vector3(-0.72, 0.68, 1.72), aero)
-			_box_at(rival, "GT wing support R", Vector3(0.1, 0.42, 0.12), Vector3(0.72, 0.68, 1.72), aero)
-		elif i == 1:
-			# Rival two: raised rally-style intake and broad side pods.
-			_box_at(rival, "Rally roof intake", Vector3(0.72, 0.28, 0.82), Vector3(0, 0.88, -0.18), aero)
-			_box_at(rival, "Rally side pod L", Vector3(0.22, 0.38, 2.35), Vector3(-1.08, -0.02, 0.05), paint)
-			_box_at(rival, "Rally side pod R", Vector3(0.22, 0.38, 2.35), Vector3(1.08, -0.02, 0.05), paint)
-			_box_at(rival, "Rally rear bar", Vector3(1.8, 0.16, 0.3), Vector3(0, 0.55, 1.75), aero)
-		else:
-			# Rival three: sharp prototype nose, fins and a tall central spine.
-			_box_at(rival, "Prototype nose", Vector3(1.45, 0.22, 1.15), Vector3(0, -0.12, -1.78), paint)
-			_box_at(rival, "Prototype spine", Vector3(0.22, 0.34, 2.65), Vector3(0, 0.82, 0.05), aero)
-			_box_at(rival, "Prototype fin L", Vector3(0.12, 0.55, 1.5), Vector3(-0.92, 0.25, 0.55), accent)
-			_box_at(rival, "Prototype fin R", Vector3(0.12, 0.55, 1.5), Vector3(0.92, 0.25, 0.55), accent)
-		_box_at(rival, "Rival headlight L", Vector3(0.42, 0.09, 0.08), Vector3(-0.62, 0.08, -2.08), accent)
-		_box_at(rival, "Rival headlight R", Vector3(0.42, 0.09, 0.08), Vector3(0.62, 0.08, -2.08), accent)
+			_box_at(rival, "Side skirt", Vector3(0.12, 0.16, 2.35), Vector3(side * 1.0, -0.18, 0), aero)
+			for wz in [-1.3, 1.3]:
+				_build_detailed_wheel(rival, side * 1.0, wz, aero, trim, glow)
+		_box_at(rival, "Headlight L", Vector3(0.48, 0.09, 0.08), Vector3(-0.62, 0.12, -2.1), glow)
+		_box_at(rival, "Headlight R", Vector3(0.48, 0.09, 0.08), Vector3(0.62, 0.12, -2.1), glow)
+		_box_at(rival, "Tail light", Vector3(1.35, 0.1, 0.08), Vector3(0, 0.16, 2.1), _emission_material(Color(1, 0.02, 0.04), 2.8))
+		if i == 1:
+			_box_at(rival, "Rally roof intake", Vector3(0.62, 0.22, 0.68), Vector3(0, 0.83, -0.18), aero)
+		elif i == 2:
+			_box_at(rival, "Prototype spine", Vector3(0.18, 0.28, 2.35), Vector3(0, 0.82, 0.05), aero)
 		rivals.append(rival)
 
 func _build_finish_gate() -> void:
