@@ -369,10 +369,8 @@ func _build_player() -> void:
 	var chrome := _material(Color(0.42, 0.52, 0.62), 0.92)
 	var headlight := _emission_material(Color(0.55, 0.9, 1.0), 3.2)
 	var rear_light := _emission_material(Color(1.0, 0.018, 0.045), 3.0)
-	# Low, sculpted GT base with separate hood, shoulders and rear deck.
-	_box_at(player, "Main body", Vector3(2.12, 0.48, 4.35), Vector3(0, 0.0, 0), paint)
-	_box_at(player, "Front hood", Vector3(1.82, 0.16, 1.52), Vector3(0, 0.29, -1.22), paint)
-	_box_at(player, "Rear deck", Vector3(1.86, 0.17, 0.92), Vector3(0, 0.3, 1.58), paint)
+	# Tapered, bevelled body shell replaces the old rectangular base.
+	_build_sculpted_body(player, paint)
 	_box_at(player, "Cabin", Vector3(1.48, 0.62, 1.88), Vector3(0, 0.49, -0.22), glass)
 	_box_at(player, "Roof panel", Vector3(1.25, 0.09, 0.9), Vector3(0, 0.84, -0.18), paint)
 	_box_at(player, "Front bumper", Vector3(2.08, 0.25, 0.3), Vector3(0, -0.12, -2.12), dark)
@@ -403,6 +401,69 @@ func _build_player() -> void:
 	car_style_root.name = "VehicleSpecificDesign"
 	player.add_child(car_style_root)
 	_apply_car_appearance()
+
+func _build_sculpted_body(parent: Node3D, paint: StandardMaterial3D) -> void:
+	var shell := MeshInstance3D.new()
+	shell.name = "Sculpted tapered GT body"
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Each station is (longitudinal position, half-width, upper body height).
+	var stations: Array[Vector3] = [
+		Vector3(-2.16, 0.72, 0.16),
+		Vector3(-1.82, 0.91, 0.30),
+		Vector3(-1.18, 1.02, 0.37),
+		Vector3(-0.35, 1.055, 0.40),
+		Vector3(0.72, 1.04, 0.39),
+		Vector3(1.48, 0.98, 0.34),
+		Vector3(1.92, 0.88, 0.27),
+		Vector3(2.16, 0.70, 0.18)
+	]
+	var rings: Array = []
+	for station in stations:
+		var z: float = station.x
+		var half_width: float = station.y
+		var top: float = station.z
+		var bevel: float = minf(0.16, half_width * 0.22, (top + 0.16) * 0.22)
+		var ring: Array[Vector3] = [
+			Vector3(-half_width + bevel, -0.16, z),
+			Vector3(-half_width, -0.16 + bevel, z),
+			Vector3(-half_width, top - bevel, z),
+			Vector3(-half_width + bevel, top, z),
+			Vector3(half_width - bevel, top, z),
+			Vector3(half_width, top - bevel, z),
+			Vector3(half_width, -0.16 + bevel, z),
+			Vector3(half_width - bevel, -0.16, z)
+		]
+		rings.append(ring)
+	for station_index in range(rings.size() - 1):
+		var front: Array = rings[station_index]
+		var rear: Array = rings[station_index + 1]
+		for edge_index in range(8):
+			var next_index := (edge_index + 1) % 8
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(front[next_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(front[edge_index])
+			surface.add_vertex(rear[next_index])
+			surface.add_vertex(rear[edge_index])
+	# Close the nose and tail so the shell has no open ends.
+	var front_center := Vector3(0.0, 0.02, stations[0].x)
+	var rear_center := Vector3(0.0, 0.02, stations[stations.size() - 1].x)
+	var first_ring: Array = rings[0]
+	var last_ring: Array = rings[rings.size() - 1]
+	for edge_index in range(8):
+		var next_index := (edge_index + 1) % 8
+		surface.add_vertex(front_center)
+		surface.add_vertex(first_ring[next_index])
+		surface.add_vertex(first_ring[edge_index])
+		surface.add_vertex(rear_center)
+		surface.add_vertex(last_ring[edge_index])
+		surface.add_vertex(last_ring[next_index])
+	surface.generate_normals()
+	shell.mesh = surface.commit()
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shell.material_override = paint
+	parent.add_child(shell)
 
 func _build_detailed_wheel(parent: Node3D, x: float, z: float, tire_mat: Material, rim_mat: Material, brake_mat: Material) -> void:
 	var tire := MeshInstance3D.new()
