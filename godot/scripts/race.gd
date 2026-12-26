@@ -1156,8 +1156,7 @@ func _cycle_car() -> void:
 func _apply_car_appearance() -> void:
 	for old_part in car_style_root.get_children():
 		old_part.queue_free()
-	var body := player.get_node("Main body") as MeshInstance3D
-	var body_mesh := body.mesh as BoxMesh
+	var body := player.get_node("Sculpted tapered GT body") as MeshInstance3D
 	var cabin := player.get_node("Cabin") as MeshInstance3D
 	var cabin_mesh := cabin.mesh as BoxMesh
 	var spoiler := player.get_node("Rear spoiler") as MeshInstance3D
@@ -1172,7 +1171,6 @@ func _apply_car_appearance() -> void:
 	body_material.albedo_color = CAR_COLORS[selected_car]
 	match selected_car:
 		0: # NEON GT: balanced street racer
-			body_mesh.size = Vector3(2.15, 0.55, 4.4)
 			cabin_mesh.size = Vector3(1.55, 0.65, 2.0)
 			cabin.position = Vector3(0, 0.52, -0.25)
 			spoiler_mesh.size = Vector3(2.05, 0.12, 0.48)
@@ -1187,7 +1185,6 @@ func _apply_car_appearance() -> void:
 			_box_at(car_style_root, "GT rear fins", Vector3(0.12, 0.3, 0.82), Vector3(-0.82, 0.12, 1.45), dark_mat)
 			_box_at(car_style_root, "GT rear fin R", Vector3(0.12, 0.3, 0.82), Vector3(0.82, 0.12, 1.45), dark_mat)
 		1: # VORTEX: wider, lower, long-bodied speed machine
-			body_mesh.size = Vector3(2.3, 0.42, 4.85)
 			cabin_mesh.size = Vector3(1.62, 0.48, 1.72)
 			cabin.position = Vector3(0, 0.43, -0.42)
 			spoiler_mesh.size = Vector3(2.3, 0.16, 0.62)
@@ -1203,7 +1200,6 @@ func _apply_car_appearance() -> void:
 			_box_at(car_style_root, "Vortex rear exhaust L", Vector3(0.28, 0.16, 0.22), Vector3(-0.62, -0.12, 2.22), vortex_glow)
 			_box_at(car_style_root, "Vortex rear exhaust R", Vector3(0.28, 0.16, 0.22), Vector3(0.62, -0.12, 2.22), vortex_glow)
 		2: # PHANTOM: compact coupe with a taller canopy
-			body_mesh.size = Vector3(1.98, 0.68, 4.05)
 			cabin_mesh.size = Vector3(1.48, 0.82, 1.88)
 			cabin.position = Vector3(0, 0.65, -0.18)
 			spoiler_mesh.size = Vector3(1.72, 0.1, 0.38)
