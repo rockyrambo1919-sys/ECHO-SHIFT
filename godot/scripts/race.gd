@@ -16,6 +16,9 @@ var car_style_root: Node3D
 var imported_car_model: Node3D
 var imported_wheels: Array[Node3D] = []
 var imported_front_wheels: Array[Node3D] = []
+var imported_wheel_base_y: Array[float] = []
+var imported_wheel_spin_sign: Array[float] = []
+var imported_wheel_roll := 0.0
 var camera_rig: Node3D
 var race_camera: Camera3D
 var world_environment: WorldEnvironment
@@ -1327,11 +1330,18 @@ func _load_supercar_model(index: int) -> bool:
 	car_style_root.add_child(imported_car_model)
 	imported_wheels.clear()
 	imported_front_wheels.clear()
-	for wheel_name in ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]:
+	imported_wheel_base_y.clear()
+	imported_wheel_spin_sign.clear()
+	imported_wheel_roll = 0.0
+	for wheel_index in range(4):
+		var wheel_name := ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"][wheel_index]
 		var wheel := _find_model_node(imported_car_model, wheel_name)
 		if wheel != null:
+			wheel.rotation_order = EULER_ORDER_YXZ
 			imported_wheels.append(wheel)
-			if wheel_name == "Wheel_FL" or wheel_name == "Wheel_FR":
+			imported_wheel_base_y.append(wheel.rotation.y)
+			imported_wheel_spin_sign.append(1.0 if wheel_index % 2 == 0 else -1.0)
+			if wheel_index < 2:
 				imported_front_wheels.append(wheel)
 	if imported_wheels.size() != 4:
 		push_warning("Supercar model has %d/4 named wheel nodes: %s" % [imported_wheels.size(), model_path])
@@ -1349,11 +1359,11 @@ func _find_model_node(root: Node, target_name: String) -> Node3D:
 func _animate_imported_wheels(delta: float, steering: float) -> void:
 	if imported_car_model == null or imported_wheels.is_empty():
 		return
-	var wheel_spin := (speed / 3.6 / 0.34) * delta
-	for wheel in imported_wheels:
-		wheel.rotate_object_local(Vector3.RIGHT, wheel_spin)
-	for wheel in imported_front_wheels:
-		wheel.rotation.y = steering * 0.32
+	imported_wheel_roll += (speed / 3.6 / 0.34) * delta
+	for i in range(imported_wheels.size()):
+		var wheel := imported_wheels[i]
+		var steer_angle := steering * 0.32 if i < 2 else 0.0
+		wheel.rotation = Vector3(imported_wheel_roll * imported_wheel_spin_sign[i], imported_wheel_base_y[i] + steer_angle, 0.0)
 
 func _apply_car_appearance() -> void:
 	if car_style_root != null and _load_supercar_model(selected_car):
@@ -1361,6 +1371,9 @@ func _apply_car_appearance() -> void:
 	imported_car_model = null
 	imported_wheels.clear()
 	imported_front_wheels.clear()
+	imported_wheel_base_y.clear()
+	imported_wheel_spin_sign.clear()
+	imported_wheel_roll = 0.0
 	for old_part in car_style_root.get_children():
 		old_part.queue_free()
 	# Rebuild the shell whenever the selected garage car changes.
