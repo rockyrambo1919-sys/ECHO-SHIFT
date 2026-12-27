@@ -1492,6 +1492,8 @@ func _physics_process(delta: float) -> void:
 		if finish_position == 1:
 			total_wins += 1
 			_save_career_stats()
+			if track_select_button != null:
+				track_select_button.text = _track_button_text()
 		var story_result := _complete_story_mission(finish_position)
 		var race_reward: int = [900, 650, 500, 400, 350, 300][finish_position - 1]
 		garage_credits += race_reward
