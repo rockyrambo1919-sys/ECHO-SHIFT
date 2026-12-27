@@ -112,6 +112,7 @@ jobs:
           rm -rf /root/.cache/*
           df -h
       - name: Fetch and verify licensed supercar models
+        shell: bash
         run: |
           set -euo pipefail
           MODEL_ZIP=/tmp/echo-shift-supercars.zip
