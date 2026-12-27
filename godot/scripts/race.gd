@@ -45,6 +45,7 @@ var race_finished := false
 var collision_cooldown := 0.0
 var finish_label: Label
 var checkpoint_label: Label
+var position_label: Label
 var checkpoint_positions := [-205.0, -410.0, -615.0]
 var next_checkpoint := 0
 var countdown_label: Label
@@ -787,6 +788,18 @@ func _build_hud() -> void:
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.text = "LENKEN MIT TASTEN ODER NEIGEN   •   GAS AUTOMATISCH"
 	hud.add_child(help)
+	position_label = Label.new()
+	position_label.anchor_left = 1.0
+	position_label.anchor_right = 1.0
+	position_label.offset_left = -220
+	position_label.offset_right = -24
+	position_label.offset_top = 24
+	position_label.offset_bottom = 64
+	position_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	position_label.add_theme_font_size_override("font_size", 26)
+	position_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.24))
+	position_label.text = "POSITION  /  1ST"
+	hud.add_child(position_label)
 	checkpoint_label = Label.new()
 	checkpoint_label.position = Vector2(24, 132)
 	checkpoint_label.text = "CHECKPOINT  0 / 3"
@@ -1250,7 +1263,9 @@ func _physics_process(delta: float) -> void:
 			_save_best_time()
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
-		garage_credits += 350
+		var finish_position := _race_position()
+		var race_reward := [900, 650, 500, 400, 350, 300][finish_position - 1]
+		garage_credits += race_reward
 		_save_garage_data()
 		_save_career_stats()
 		var car_record: bool = car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
@@ -1260,7 +1275,7 @@ func _physics_process(delta: float) -> void:
 		_refresh_car_info()
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
 		var car_result_text: String = "NEUE " + CAR_NAMES[selected_car] + "-BESTZEIT!" if car_record else CAR_NAMES[selected_car] + "-BESTZEIT: " + _format_race_time(car_best_times[selected_car])
-		finish_label.text = "ZIEL ERREICHT!\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\nKARRIERE-SIEGE: %d" % [_format_race_time(race_time), result_text, car_result_text, total_wins]
+		finish_label.text = "ZIEL ERREICHT!  /  PLATZ %d\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\n+%d CREDITS  •  KARRIERE-SIEGE: %d" % [finish_position, _format_race_time(race_time), result_text, car_result_text, race_reward, total_wins]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 		start_button.visible = false
@@ -1270,6 +1285,21 @@ func _physics_process(delta: float) -> void:
 	distance_label.text = "ZIEL  /  %.0f%%" % clampf(race_distance / absf(FINISH_Z) * 100.0, 0.0, 100.0)
 	timer_label.text = "ZEIT  /  " + _format_race_time(race_time)
 	nitro_bar.value = nitro
+	position_label.text = "POSITION  /  %d%s" % [_race_position(), _ordinal_suffix(_race_position())]
+
+func _race_position() -> int:
+	var position := 1
+	for rival in rivals:
+		if rival.position.z < player.position.z:
+			position += 1
+	return clampi(position, 1, rivals.size() + 1)
+
+func _ordinal_suffix(position: int) -> String:
+	match position:
+		1: return "ST"
+		2: return "ND"
+		3: return "RD"
+		_: return "TH"
 
 func _material(color: Color, metallic: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
