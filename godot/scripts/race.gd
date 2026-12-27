@@ -297,7 +297,8 @@ func _build_track_scenery(z: float) -> void:
 		var rail_mat := _material(Color(0.16, 0.2, 0.27) if selected_track == 2 else Color(0.24, 0.19, 0.13) if selected_track == 1 else Color(0.045, 0.09, 0.14), 0.62)
 		var rail_glow := _emission_material(TRACK_GLOW_COLORS[selected_track], 1.15)
 		_box_at(track_scenery_root, "Track safety barrier", Vector3(0.42, 0.9, 28.0), Vector3(float(side) * 11.6, 0.15, -z - 12.0), rail_mat)
-		for marker_z in [-3.0, -15.0, -27.0]:			_box_at(track_scenery_root, "Barrier reflector", Vector3(0.12, 0.18, 0.55), Vector3(float(side) * 11.34, 0.32, -z + marker_z), rail_glow)
+		for marker_z in [-3.0, -15.0, -27.0]:
+			_box_at(track_scenery_root, "Barrier reflector", Vector3(0.12, 0.18, 0.55), Vector3(float(side) * 11.34, 0.32, -z + marker_z), rail_glow)
 		if selected_track == 1:
 			var rock_mat := _material(Color(randf_range(0.28, 0.48), randf_range(0.13, 0.23), randf_range(0.055, 0.11)), 0.0)
 			var rock := _box_at(track_scenery_root, "Desert rock", Vector3(randf_range(7.0, 13.0), randf_range(8.0, 22.0), randf_range(9.0, 17.0)), Vector3(x, 3.5, -z), rock_mat)
@@ -596,7 +597,8 @@ func _build_rear_lightbar(parent: Node3D, glow: Material, width: float, z: float
 	lens.radius = 0.055
 	lens.height = width
 	lens.radial_segments = 12
-	lens.rings = 4	lamp.mesh = lens
+	lens.rings = 4
+	lamp.mesh = lens
 	lamp.position = Vector3(0, 0.2, z)
 	lamp.rotation.z = PI / 2.0
 	lamp.material_override = glow
@@ -895,7 +897,8 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
 	button.anchor_left = anchor.x
-	button.anchor_right = anchor.x	button.anchor_top = anchor.y
+	button.anchor_right = anchor.x
+	button.anchor_top = anchor.y
 	button.anchor_bottom = anchor.y
 	button.offset_left = offset.x
 	button.offset_top = offset.y
@@ -1194,7 +1197,8 @@ func _physics_process(delta: float) -> void:
 		speed = minf(_car_nitro_limit(selected_car),speed+105.0*delta)
 	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * _car_steering(selected_car) * delta
 	# Road-edge contact now has a real driving consequence instead of silently
-	# clamping the car: lose speed and get pushed back toward the racing line.	if absf(next_x) > 6.55:
+	# clamping the car: lose speed and get pushed back toward the racing line.
+	if absf(next_x) > 6.55:
 		next_x = clampf(next_x, -6.55, 6.55)
 		if collision_cooldown <= 0.0 and speed > 35.0:
 			speed *= 0.72
