@@ -166,10 +166,12 @@ func _next_unlocked_track() -> int:
 	return selected_track
 
 func _track_button_text() -> String:
-	if _is_track_unlocked(selected_track):
-		return "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
 	var required_wins := [0, 2, 4, 6, 8]
-	return "GESPERRT: " + TRACK_NAMES[selected_track] + " • " + str(required_wins[selected_track]) + " SIEGE"
+	var track_number := selected_track + 1
+	if _is_track_unlocked(selected_track):
+		return "STRECKE %d/%d: %s  ›" % [track_number, TRACK_NAMES.size(), TRACK_NAMES[selected_track]]
+	var wins_needed: int = required_wins[selected_track] - total_wins
+	return "GESPERRT: %s  •  NOCH %d SIEGE" % [TRACK_NAMES[selected_track], wins_needed]
 
 func _cycle_track() -> void:
 	if race_started or race_finished:
