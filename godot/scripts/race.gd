@@ -5,6 +5,7 @@ const SEGMENT_LENGTH := 30.0
 const ROAD_WIDTH := 18.0
 const FINISH_Z := -820.0
 const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
+const TRACK_RECORDS_FILE := "user://echo_shift_track_records.cfg"
 const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
 const SELECTED_TRACK_FILE := "user://echo_shift_selected_track.txt"
 const CAREER_FILE := "user://echo_shift_career.txt"
@@ -109,13 +110,13 @@ func _ready() -> void:
 	mobile_controls = OS.has_feature("mobile")
 	if mobile_controls:
 		tilt_center = Input.get_accelerometer().x
-	_load_best_time()
 	_load_career_stats()
 	_load_story_progress()
 	_load_car_records()
 	_load_garage_data()
 	_load_selected_car()
 	_load_selected_track()
+	_load_best_time()
 	_build_world()
 	_build_player()
 	_build_garage_showcase()
@@ -178,6 +179,8 @@ func _cycle_track() -> void:
 		return
 	selected_track = _next_unlocked_track()
 	_save_selected_track()
+	_load_best_time()
+	best_time_label.text = "BESTZEIT  /  " + (_format_race_time(best_time) if best_time > 0.0 else "--:--.--")
 	track_select_button.text = _track_button_text()
 	_apply_track_theme()
 	_rebuild_track_scenery()
@@ -197,17 +200,23 @@ func _career_unlock_summary(previous_wins: int, current_wins: int) -> String:
 	return "FREIGESCHALTET: " + "  •  ".join(newly_unlocked)
 
 func _load_best_time() -> void:
-	if not FileAccess.file_exists(BEST_TIME_FILE):
+	var records := ConfigFile.new()
+	if records.load(TRACK_RECORDS_FILE) == OK:
+		best_time = maxf(0.0, float(records.get_value("tracks", str(selected_track), 0.0)))
 		return
-	var file := FileAccess.open(BEST_TIME_FILE, FileAccess.READ)
-	if file != null:
-		best_time = maxf(0.0, file.get_as_text().strip_edges().to_float())
+	# Keep an existing legacy record as the first track's starting record.
+	best_time = 0.0
+	if selected_track == 0 and FileAccess.file_exists(BEST_TIME_FILE):
+		var legacy_file := FileAccess.open(BEST_TIME_FILE, FileAccess.READ)
+		if legacy_file != null:
+			best_time = maxf(0.0, legacy_file.get_as_text().strip_edges().to_float())
 
 func _save_best_time() -> void:
-	var file := FileAccess.open(BEST_TIME_FILE, FileAccess.WRITE)
-	if file != null:
-		file.store_string(str(best_time))
-		file.close()
+	var records := ConfigFile.new()
+	if records.load(TRACK_RECORDS_FILE) != OK:
+		records = ConfigFile.new()
+	records.set_value("tracks", str(selected_track), best_time)
+	records.save(TRACK_RECORDS_FILE)
 
 func _load_career_stats() -> void:
 	if not FileAccess.file_exists(CAREER_FILE):
