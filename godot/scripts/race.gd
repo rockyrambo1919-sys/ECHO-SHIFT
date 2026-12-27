@@ -80,6 +80,9 @@ const TRACK_GLOW_COLORS := [Color(0.1, 0.85, 1.0), Color(1.0, 0.48, 0.08), Color
 const TRACK_GROUND_COLORS := [Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9), Color(0.018, 0.12, 0.16), Color(0.055, 0.018, 0.02)]
 const TRACK_SHOULDER_COLORS := [Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42), Color(0.035, 0.19, 0.2), Color(0.16, 0.045, 0.035)]
 const TRACK_AMBIENT_COLORS := [Color(0.28, 0.32, 0.55), Color(0.55, 0.32, 0.16), Color(0.45, 0.65, 0.82), Color(0.2, 0.48, 0.52), Color(0.42, 0.12, 0.08)]
+const TRACK_ACCELERATION_MULTIPLIERS := [1.0, 0.96, 0.92, 0.94, 0.98]
+const TRACK_STEERING_MULTIPLIERS := [1.0, 0.97, 0.78, 0.9, 0.95]
+const TRACK_SPEED_MULTIPLIERS := [1.0, 0.98, 0.94, 0.97, 0.99]
 const CAR_NAMES := ["GT RACE", "RUBY SUV", "ELECTRIC HYPER", "V12 TOURER", "E-SPORT GT", "AMERICAN V8", "TRACK VIPER", "WEDGE X", "SUPER SALOON"]
 const CAR_COLORS := [Color(0.88, 0.9, 0.94), Color(0.72, 0.035, 0.08), Color(0.035, 0.16, 0.82), Color(0.72, 0.68, 0.52), Color(0.12, 0.72, 0.82), Color(0.82, 0.22, 0.08), Color(0.82, 0.82, 0.88), Color(0.95, 0.48, 0.06), Color(0.22, 0.28, 0.38)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0, 238.0, 232.0, 242.0, 250.0, 255.0, 228.0]
@@ -1239,12 +1242,13 @@ func _physics_process(delta: float) -> void:
 	if braking > 0:
 		target_speed = 45.0
 	elif throttle > 0:
-		target_speed = _car_top_speed(selected_car)
-	var acceleration_rate: float = 160.0 if braking > 0 else _car_acceleration(selected_car)
+		target_speed = _car_top_speed(selected_car) * TRACK_SPEED_MULTIPLIERS[selected_track]
+	var acceleration_rate: float = 160.0 if braking > 0 else _car_acceleration(selected_car) * TRACK_ACCELERATION_MULTIPLIERS[selected_track]
 	speed = move_toward(speed,target_speed, acceleration_rate*delta)
 	if nitro_active:
 		speed = minf(_car_nitro_limit(selected_car),speed+105.0*delta)
-	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * _car_steering(selected_car) * delta
+	var surface_steering: float = TRACK_STEERING_MULTIPLIERS[selected_track]
+	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * _car_steering(selected_car) * surface_steering * delta
 	# Road-edge contact now has a real driving consequence instead of silently
 	# clamping the car: lose speed and get pushed back toward the racing line.
 	if absf(next_x) > 6.55:
