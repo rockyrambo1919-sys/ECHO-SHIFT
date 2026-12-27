@@ -621,9 +621,13 @@ func _build_headlamp(parent: Node3D, part_name: String, x: float, z: float, glow
 
 func _build_rivals() -> void:
 	var player_car_selection := selected_car
-	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95)]
-	var lanes := [-4.2, 0.0, 4.2]
-	for i in range(3):
+	# Five different licensed supercars populate each race instead of repeating
+	# the same three opponents. Keep the pack light enough for Android GPUs.
+	var rival_model_indices := [1, 2, 3, 4, 5]
+	var colors := [Color(0.95, 0.12, 0.22), Color(1.0, 0.58, 0.04), Color(0.45, 0.18, 0.95), Color(0.12, 0.78, 0.88), Color(0.78, 0.82, 0.9)]
+	var lanes := [-4.2, 0.0, 4.2, -4.2, 4.2]
+	for i in range(rival_model_indices.size()):
+		var model_index: int = rival_model_indices[i]
 		var rival := Node3D.new()
 		rival.name = "Rival_%d" % (i + 1)
 		rival.position = Vector3(lanes[i], 0.65, -32.0 - i * 24.0)
@@ -634,16 +638,16 @@ func _build_rivals() -> void:
 		var aero := _material(Color(0.01, 0.018, 0.03), 0.86)
 		var trim := _material(Color(0.5, 0.58, 0.66), 0.9)
 		var glow := _emission_material(colors[i].lightened(0.3), 2.5)
-		# Use the licensed high-detail GLB models for AI opponents too.
+		# Use a different imported high-detail GLB for every AI opponent.
 		# Retain the procedural fallback only when an imported asset is unavailable.
-		if _add_supercar_model(rival, i):
+		if _add_supercar_model(rival, model_index):
 			rivals.append(rival)
 			continue
-		selected_car = i
+		selected_car = model_index
 		_build_sculpted_body(rival, paint)
 		var rival_body := rival.get_node("Sculpted tapered GT body") as MeshInstance3D
 		rival_body.name = "Sculpted rival body"
-		_build_rival_canopy(rival, glass, i)
+		_build_rival_canopy(rival, glass, model_index)
 		_box_at(rival, "Hood", Vector3(1.72, 0.14, 1.3), Vector3(0, 0.28, -1.25), paint)
 		_box_at(rival, "Front splitter", Vector3(2.18, 0.1, 0.42), Vector3(0, -0.24, -2.02), aero)
 		_box_at(rival, "Rear wing", Vector3(2.08, 0.13, 0.42), Vector3(0, 0.82, 1.7), aero)
@@ -656,9 +660,9 @@ func _build_rivals() -> void:
 		_build_rear_lightbar(rival, _emission_material(Color(1, 0.02, 0.04), 2.8), 1.35, 2.1)
 		_build_exhaust_tip(rival, -0.55, 2.13, trim, aero)
 		_build_exhaust_tip(rival, 0.55, 2.13, trim, aero)
-		if i == 1:
+		if model_index == 1:
 			_box_at(rival, "Rally roof intake", Vector3(0.62, 0.22, 0.68), Vector3(0, 0.83, -0.18), aero)
-		elif i == 2:
+		elif model_index == 2:
 			_box_at(rival, "Prototype spine", Vector3(0.18, 0.28, 2.35), Vector3(0, 0.82, 0.05), aero)
 		rivals.append(rival)
 	selected_car = player_car_selection
@@ -1215,7 +1219,7 @@ func _physics_process(delta: float) -> void:
 	for i in range(rivals.size()):
 		var rival := rivals[i]
 		# Opponents weave gently and use different pace profiles.
-		var pace: float = [178.0, 205.0, 190.0][i]
+		var pace: float = [178.0, 205.0, 190.0, 198.0, 184.0][i]
 		var weave := sin(race_time * (0.72 + float(i) * 0.13) + float(i) * 2.1) * 1.15
 		var desired_lane_x: float = rival_base_x[i] + weave
 		# Rivals try to avoid the player when approaching in the same lane.
