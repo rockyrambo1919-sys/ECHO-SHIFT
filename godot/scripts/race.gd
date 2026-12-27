@@ -1237,9 +1237,9 @@ func _refresh_garage() -> void:
 	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
 	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
 	garage_stats_label.text = "V-MAX  %d KM/H   •   NITRO-V-MAX  %d KM/H\nBESCHL.  %.0f   •   LENKUNG  %.2f\nMOTOR %d/5   •   FAHRWERK %d/5   •   NITRO %d/5" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), _car_acceleration(selected_car), _car_steering(selected_car), engine, handling, nitro_level]
-	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "%d CREDITS" % engine_cost]
-	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "%d CREDITS" % handling_cost]
-	garage_nitro_button.text = "NITRO-SYSTEM  %d/5\n%s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "%d CREDITS" % nitro_cost]
+	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "+7 KM/H • +7%% BESCHL. • %d CREDITS" % engine_cost]
+	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "+6%% LENKUNG • %d CREDITS" % handling_cost]
+	garage_nitro_button.text = "NITRO-SYSTEM  %d/5\n%s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "+5 KM/H NITRO • %d CREDITS" % nitro_cost]
 	garage_engine_button.disabled = engine >= 5 or garage_credits < engine_cost
 	garage_handling_button.disabled = handling >= 5 or garage_credits < handling_cost
 	garage_nitro_button.disabled = nitro_level >= 5 or garage_credits < nitro_cost
