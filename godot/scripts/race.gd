@@ -1243,7 +1243,7 @@ func _buy_garage_upgrade(kind: String) -> void:
 		return
 	var cost := 250 + level * 200
 	if garage_credits < cost:
-		garage_stats_label.text = "NICHT GENUG CREDITS – GEWINNE RENNEN FÜR MEHR GUTHABEN."
+		garage_feedback_label.text = "ZU WENIG CREDITS: %d FEHLEN NOCH. GEWINNE EIN RENNEN!" % (cost - garage_credits)
 		return
 	garage_credits -= cost
 	levels[selected_car] = level + 1
@@ -1263,7 +1263,9 @@ func _refresh_garage() -> void:
 	var handling_cost := 250 + handling * 200
 	var nitro_cost := 250 + nitro_level * 200
 	garage_balance_label.text = "KONTO  /  %d CREDITS" % garage_credits
-	var unlock_text := "FREIGESCHALTET" if _is_car_unlocked(selected_car) else "GESPERRT • %d SIEGE BENÖTIGT" % [[0, 1, 2, 3, 4, 5, 7, 9, 12][selected_car]]
+	var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
+	var wins_needed: int = maxi(0, required_wins[selected_car] - total_wins)
+	var unlock_text := "FREIGESCHALTET" if _is_car_unlocked(selected_car) else "GESPERRT • NOCH %d SIEGE" % wins_needed
 	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
 	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
 	garage_stats_label.text = "V-MAX  %d KM/H   •   NITRO-V-MAX  %d KM/H\nBESCHL.  %.0f   •   LENKUNG  %.2f\nMOTOR %d/5   •   FAHRWERK %d/5   •   NITRO %d/5" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), _car_acceleration(selected_car), _car_steering(selected_car), engine, handling, nitro_level]
