@@ -1260,6 +1260,9 @@ func _refresh_garage_car_selection() -> void:
 	garage_feedback_label.text = "AUSGEWÄHLT: " + CAR_NAMES[selected_car]
 
 func _buy_garage_upgrade(kind: String) -> void:
+	if not _is_car_unlocked(selected_car):
+		garage_feedback_label.text = "FAHRZEUG GESPERRT: ZUERST DIE NÖTIGEN KARRIERESIEGE HOLEN."
+		return
 	var levels: Array[int]
 	match kind:
 		"engine": levels = garage_engine_levels
@@ -1300,9 +1303,14 @@ func _refresh_garage() -> void:
 	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "+7 KM/H • +7%% BESCHL. • %d CREDITS" % engine_cost]
 	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "+6%% LENKUNG • %d CREDITS" % handling_cost]
 	garage_nitro_button.text = "NITRO-SYSTEM  %d/5\n%s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "+12 KM/H NITRO • %d CREDITS" % nitro_cost]
-	garage_engine_button.disabled = engine >= 5 or garage_credits < engine_cost
-	garage_handling_button.disabled = handling >= 5 or garage_credits < handling_cost
-	garage_nitro_button.disabled = nitro_level >= 5 or garage_credits < nitro_cost
+	var car_locked := not _is_car_unlocked(selected_car)
+	if car_locked:
+		garage_engine_button.text = "MOTOR  /  GESPERRT"
+		garage_handling_button.text = "FAHRWERK  /  GESPERRT"
+		garage_nitro_button.text = "NITRO  /  GESPERRT"
+	garage_engine_button.disabled = car_locked or engine >= 5 or garage_credits < engine_cost
+	garage_handling_button.disabled = car_locked or handling >= 5 or garage_credits < handling_cost
+	garage_nitro_button.disabled = car_locked or nitro_level >= 5 or garage_credits < nitro_cost
 
 func _car_top_speed(index: int) -> float:
 	return float(CAR_TOP_SPEEDS[index]) + float(garage_engine_levels[index]) * 7.0
