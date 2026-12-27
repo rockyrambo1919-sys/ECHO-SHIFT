@@ -1331,13 +1331,14 @@ func _physics_process(delta: float) -> void:
 			best_time = race_time
 			_save_best_time()
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
-		total_wins += 1
 		var finish_position := _race_position()
+		if finish_position == 1:
+			total_wins += 1
+			_save_career_stats()
 		var story_result := _complete_story_mission(finish_position)
 		var race_reward: int = [900, 650, 500, 400, 350, 300][finish_position - 1]
 		garage_credits += race_reward
 		_save_garage_data()
-		_save_career_stats()
 		var car_record: bool = car_best_times[selected_car] <= 0.0 or race_time < car_best_times[selected_car]
 		if car_record:
 			car_best_times[selected_car] = race_time
