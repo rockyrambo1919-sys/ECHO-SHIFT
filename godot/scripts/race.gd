@@ -13,6 +13,7 @@ const GARAGE_FILE := "user://echo_shift_garage.cfg"
 
 var player: CharacterBody3D
 var car_style_root: Node3D
+var imported_car_model: Node3D
 var camera_rig: Node3D
 var race_camera: Camera3D
 var world_environment: WorldEnvironment
@@ -70,8 +71,8 @@ const TRACK_NAMES := ["NEON CITY", "DESERT RUN", "FROST CIRCUIT"]
 const TRACK_SKY_COLORS := [Color(0.018, 0.025, 0.075), Color(0.12, 0.045, 0.018), Color(0.025, 0.075, 0.13)]
 const TRACK_ROAD_COLORS := [Color(0.035, 0.043, 0.065), Color(0.105, 0.075, 0.045), Color(0.58, 0.68, 0.76)]
 const TRACK_GLOW_COLORS := [Color(0.1, 0.85, 1.0), Color(1.0, 0.48, 0.08), Color(0.55, 0.9, 1.0)]
-const CAR_NAMES := ["NEON GT", "VORTEX", "PHANTOM"]
-const CAR_COLORS := [Color(0.015, 0.72, 0.92), Color(1.0, 0.18, 0.08), Color(0.48, 0.22, 0.95)]
+const CAR_NAMES := ["GT RACE", "RUBY SUV", "ELECTRIC HYPER"]
+const CAR_COLORS := [Color(0.88, 0.9, 0.94), Color(0.72, 0.035, 0.08), Color(0.035, 0.16, 0.82)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
 const CAR_ACCELERATION := [95.0, 88.0, 112.0]
 const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
@@ -362,6 +363,11 @@ func _build_player() -> void:
 	player.name = "PlayerCar"
 	player.position = Vector3(0, 0.65, 4)
 	add_child(player)
+	car_style_root = Node3D.new()
+	car_style_root.name = "ImportedVehicleModel"
+	player.add_child(car_style_root)
+	if _load_supercar_model(selected_car):
+		return
 	var paint := _material(CAR_COLORS[selected_car], 0.82)
 	var dark := _material(Color(0.008, 0.014, 0.026), 0.9)
 	var glass := _material(Color(0.012, 0.055, 0.085), 0.92)
@@ -395,9 +401,7 @@ func _build_player() -> void:
 	_box_at(player, "Spoiler support L", Vector3(0.1, 0.42, 0.12), Vector3(-0.72, 0.68, 1.72), carbon)
 	_box_at(player, "Spoiler support R", Vector3(0.1, 0.42, 0.12), Vector3(0.72, 0.68, 1.72), carbon)
 	_box_at(player, "Hood center crease", Vector3(0.045, 0.035, 1.15), Vector3(0, 0.39, -1.22), headlight)
-	car_style_root = Node3D.new()
 	car_style_root.name = "VehicleSpecificDesign"
-	player.add_child(car_style_root)
 	_apply_car_appearance()
 
 func _build_sculpted_body(parent: Node3D, paint: StandardMaterial3D) -> void:
@@ -1290,7 +1294,37 @@ func _cycle_car() -> void:
 	_apply_car_appearance()
 	_refresh_car_info()
 
+func _supercar_model_path(index: int) -> String:
+	var model_files := [
+		"res://assets/supercars/gt-race-supercar.glb",
+		"res://assets/supercars/super-suv.glb",
+		"res://assets/supercars/electric-hypercar.glb"
+	]
+	return model_files[clampi(index, 0, model_files.size() - 1)]
+
+func _load_supercar_model(index: int) -> bool:
+	var model_path := _supercar_model_path(index)
+	if not ResourceLoader.exists(model_path):
+		return false
+	var packed_model := load(model_path) as PackedScene
+	if packed_model == null:
+		push_warning("Supercar model could not be loaded: " + model_path)
+		return false
+	for old_model in car_style_root.get_children():
+		old_model.queue_free()
+	imported_car_model = packed_model.instantiate() as Node3D
+	if imported_car_model == null:
+		push_warning("Supercar scene root is not Node3D: " + model_path)
+		return false
+	imported_car_model.name = "ImportedSupercar"
+	# The supplied GLBs face +Z; ECHO SHIFT drives toward -Z.
+	imported_car_model.rotation.y = PI
+	car_style_root.add_child(imported_car_model)
+	return true
+
 func _apply_car_appearance() -> void:
+	if car_style_root != null and _load_supercar_model(selected_car):
+		return
 	for old_part in car_style_root.get_children():
 		old_part.queue_free()
 	# Rebuild the shell whenever the selected garage car changes.
