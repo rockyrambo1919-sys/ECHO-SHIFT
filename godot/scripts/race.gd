@@ -1286,6 +1286,14 @@ func _is_newer_version(remote: String, local: String) -> bool:
 			return false
 	return false
 
+func _process(delta: float) -> void:
+	# In the garage, present the selected imported car like a showroom vehicle.
+	# Keep the movement subtle so it remains comfortable on a phone display.
+	if garage_panel != null and garage_panel.visible and not race_started and not race_finished:
+		player.rotation.y += delta * 0.22
+	elif player != null and not race_started and not race_finished:
+		player.rotation.y = move_toward(player.rotation.y, 0.0, delta * 1.8)
+
 func _physics_process(delta: float) -> void:
 	if race_finished or not race_started:
 		return
