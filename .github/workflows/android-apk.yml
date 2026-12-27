@@ -122,16 +122,23 @@ jobs:
           echo "f1d7ad9e042fb7cda97672bbcfe23321e73b6c3e1c55086c33ed7fb228c9a012  $MODEL_ZIP" | sha256sum --check
           mkdir -p godot/assets/supercars
           unzip -o "$MODEL_ZIP" 'supercars/*.glb' 'supercars/LICENSE.txt' 'supercars/CREDITS.txt' 'supercars/README.txt' -d /tmp/echo-shift-models
-          # Import only the three cars currently used by the garage. Keep the full
-          # verified archive available in /tmp without making Godot import every GLB.
-          cp /tmp/echo-shift-models/supercars/gt-race-supercar.glb godot/assets/supercars/
-          cp /tmp/echo-shift-models/supercars/super-suv.glb godot/assets/supercars/
-          cp /tmp/echo-shift-models/supercars/electric-hypercar.glb godot/assets/supercars/
+          # Stage all nine verified vehicles now connected to the garage selector.
+          for model in \
+            gt-race-supercar.glb \
+            super-suv.glb \
+            electric-hypercar.glb \
+            v12-grand-tourer.glb \
+            electric-super-gt.glb \
+            american-v8-supercar.glb \
+            front-engine-track-supercar.glb \
+            wedge-supercar.glb \
+            four-door-super-saloon.glb; do
+            cp "/tmp/echo-shift-models/supercars/$model" godot/assets/supercars/
+            test -s "godot/assets/supercars/$model"
+          done
           cp /tmp/echo-shift-models/supercars/LICENSE.txt /tmp/echo-shift-models/supercars/CREDITS.txt godot/assets/supercars/
-          test -s godot/assets/supercars/gt-race-supercar.glb
-          test -s godot/assets/supercars/super-suv.glb
-          test -s godot/assets/supercars/electric-hypercar.glb
-          echo "Verified and staged $(find godot/assets/supercars -maxdepth 1 -name '*.glb' | wc -l) GLB vehicle models."
+          test "$(find godot/assets/supercars -maxdepth 1 -name '*.glb' | wc -l)" -eq 9
+          echo "Verified and staged all nine GLB vehicle models."
       - name: Import project without Android export editor plugin
         shell: bash
         run: |
