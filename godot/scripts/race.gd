@@ -634,7 +634,11 @@ func _build_rivals() -> void:
 		var aero := _material(Color(0.01, 0.018, 0.03), 0.86)
 		var trim := _material(Color(0.5, 0.58, 0.66), 0.9)
 		var glow := _emission_material(colors[i].lightened(0.3), 2.5)
-		# Give each rival a distinct body silhouette from the three garage designs.
+		# Use the licensed high-detail GLB models for AI opponents too.
+		# Retain the procedural fallback only when an imported asset is unavailable.
+		if _add_supercar_model(rival, i):
+			rivals.append(rival)
+			continue
 		selected_car = i
 		_build_sculpted_body(rival, paint)
 		var rival_body := rival.get_node("Sculpted tapered GT body") as MeshInstance3D
@@ -1307,6 +1311,25 @@ func _supercar_model_path(index: int) -> String:
 		"res://assets/supercars/electric-hypercar.glb"
 	]
 	return model_files[clampi(index, 0, model_files.size() - 1)]
+
+func _add_supercar_model(parent: Node3D, index: int) -> bool:
+	var model_path := _supercar_model_path(index)
+	if not ResourceLoader.exists(model_path):
+		push_warning("Rival supercar asset missing: " + model_path)
+		return false
+	var packed_model := load(model_path) as PackedScene
+	if packed_model == null:
+		push_warning("Rival supercar asset could not be loaded: " + model_path)
+		return false
+	var model := packed_model.instantiate() as Node3D
+	if model == null:
+		push_warning("Rival supercar root is not Node3D: " + model_path)
+		return false
+	model.name = "ImportedRivalSupercar"
+	model.position.y = -0.65
+	model.rotation.y = PI
+	parent.add_child(model)
+	return true
 
 func _load_supercar_model(index: int) -> bool:
 	var model_path := _supercar_model_path(index)
