@@ -1334,7 +1334,7 @@ func _load_supercar_model(index: int) -> bool:
 	imported_wheel_spin_sign.clear()
 	imported_wheel_roll = 0.0
 	for wheel_index in range(4):
-		var wheel_name := ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"][wheel_index]
+		var wheel_name: String = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"][wheel_index]
 		var wheel := _find_model_node(imported_car_model, wheel_name)
 		if wheel != null:
 			wheel.rotation_order = EULER_ORDER_YXZ
