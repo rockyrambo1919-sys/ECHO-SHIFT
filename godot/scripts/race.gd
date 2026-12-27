@@ -73,10 +73,13 @@ var garage_engine_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var garage_handling_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var garage_nitro_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var garage_credits := 1200
-const TRACK_NAMES := ["NEON CITY", "DESERT RUN", "FROST CIRCUIT"]
-const TRACK_SKY_COLORS := [Color(0.018, 0.025, 0.075), Color(0.12, 0.045, 0.018), Color(0.025, 0.075, 0.13)]
-const TRACK_ROAD_COLORS := [Color(0.035, 0.043, 0.065), Color(0.105, 0.075, 0.045), Color(0.58, 0.68, 0.76)]
-const TRACK_GLOW_COLORS := [Color(0.1, 0.85, 1.0), Color(1.0, 0.48, 0.08), Color(0.55, 0.9, 1.0)]
+const TRACK_NAMES := ["NEON CITY", "DESERT RUN", "FROST CIRCUIT", "COASTAL RUN", "VOLCANO NIGHT"]
+const TRACK_SKY_COLORS := [Color(0.018, 0.025, 0.075), Color(0.12, 0.045, 0.018), Color(0.025, 0.075, 0.13), Color(0.025, 0.16, 0.22), Color(0.075, 0.012, 0.018)]
+const TRACK_ROAD_COLORS := [Color(0.035, 0.043, 0.065), Color(0.105, 0.075, 0.045), Color(0.58, 0.68, 0.76), Color(0.075, 0.12, 0.14), Color(0.045, 0.025, 0.028)]
+const TRACK_GLOW_COLORS := [Color(0.1, 0.85, 1.0), Color(1.0, 0.48, 0.08), Color(0.55, 0.9, 1.0), Color(0.12, 1.0, 0.82), Color(1.0, 0.16, 0.035)]
+const TRACK_GROUND_COLORS := [Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9), Color(0.018, 0.12, 0.16), Color(0.055, 0.018, 0.02)]
+const TRACK_SHOULDER_COLORS := [Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42), Color(0.035, 0.19, 0.2), Color(0.16, 0.045, 0.035)]
+const TRACK_AMBIENT_COLORS := [Color(0.28, 0.32, 0.55), Color(0.55, 0.32, 0.16), Color(0.45, 0.65, 0.82), Color(0.2, 0.48, 0.52), Color(0.42, 0.12, 0.08)]
 const CAR_NAMES := ["GT RACE", "RUBY SUV", "ELECTRIC HYPER", "V12 TOURER", "E-SPORT GT", "AMERICAN V8", "TRACK VIPER", "WEDGE X", "SUPER SALOON"]
 const CAR_COLORS := [Color(0.88, 0.9, 0.94), Color(0.72, 0.035, 0.08), Color(0.035, 0.16, 0.82), Color(0.72, 0.68, 0.52), Color(0.12, 0.72, 0.82), Color(0.82, 0.22, 0.08), Color(0.82, 0.82, 0.88), Color(0.95, 0.48, 0.06), Color(0.22, 0.28, 0.38)]
 const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0, 238.0, 232.0, 242.0, 250.0, 255.0, 228.0]
@@ -228,8 +231,8 @@ func _build_world() -> void:
 	add_child(sun)
 
 	var road_mat := _material(TRACK_ROAD_COLORS[selected_track], 0.15)
-	var shoulder_color: Color = [Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track]
-	var ground_color: Color = [Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track]
+	var shoulder_color: Color = TRACK_SHOULDER_COLORS[selected_track]
+	var ground_color: Color = TRACK_GROUND_COLORS[selected_track]
 	var shoulder_mat := _material(shoulder_color, 0.25)
 	var line_mat := _emission_material(TRACK_GLOW_COLORS[selected_track], 2.2)
 	var ground_mat := _material(ground_color, 0.0)
@@ -257,7 +260,7 @@ func _apply_track_theme() -> void:
 	if world_environment == null:
 		return
 	world_environment.environment.background_color = TRACK_SKY_COLORS[selected_track]
-	world_environment.environment.ambient_light_color = [Color(0.28, 0.32, 0.55), Color(0.55, 0.32, 0.16), Color(0.45, 0.65, 0.82)][selected_track]
+	world_environment.environment.ambient_light_color = TRACK_AMBIENT_COLORS[selected_track]
 	var road := get_node_or_null("Road") as MeshInstance3D
 	var ground := get_node_or_null("Ground") as MeshInstance3D
 	var left_shoulder := get_node_or_null("Left shoulder") as MeshInstance3D
@@ -266,8 +269,8 @@ func _apply_track_theme() -> void:
 	if road != null:
 		road.material_override = _material(TRACK_ROAD_COLORS[selected_track], 0.15)
 	if ground != null:
-		ground.material_override = _material([Color(0.018, 0.025, 0.05), Color(0.18, 0.095, 0.035), Color(0.72, 0.82, 0.9)][selected_track], 0.0)
-	var shoulder_material := _material([Color(0.08, 0.1, 0.15), Color(0.22, 0.13, 0.07), Color(0.24, 0.34, 0.42)][selected_track], 0.25)
+		ground.material_override = _material(TRACK_GROUND_COLORS[selected_track], 0.0)
+	var shoulder_material := _material(TRACK_SHOULDER_COLORS[selected_track], 0.25)
 	if left_shoulder != null:
 		left_shoulder.material_override = shoulder_material
 	if right_shoulder != null:
@@ -295,7 +298,8 @@ func _rebuild_track_scenery() -> void:
 func _build_track_scenery(z: float) -> void:
 	for side in [-1.0, 1.0]:
 		var x := float(side) * randf_range(19.0, 31.0)
-		var rail_mat := _material(Color(0.16, 0.2, 0.27) if selected_track == 2 else Color(0.24, 0.19, 0.13) if selected_track == 1 else Color(0.045, 0.09, 0.14), 0.62)
+		var rail_color: Color = TRACK_SHOULDER_COLORS[selected_track].lightened(0.18)
+		var rail_mat := _material(rail_color, 0.62)
 		var rail_glow := _emission_material(TRACK_GLOW_COLORS[selected_track], 1.15)
 		_box_at(track_scenery_root, "Track safety barrier", Vector3(0.42, 0.9, 28.0), Vector3(float(side) * 11.6, 0.15, -z - 12.0), rail_mat)
 		for marker_z in [-3.0, -15.0, -27.0]:
@@ -310,7 +314,7 @@ func _build_track_scenery(z: float) -> void:
 				var cactus_mat := _material(Color(0.16, 0.31, 0.13), 0.0)
 				_box_at(track_scenery_root, "Desert cactus", Vector3(0.75, 5.2, 0.75), Vector3(x + side * 5.0, 2.6, -z - 5.0), cactus_mat)
 				_box_at(track_scenery_root, "Cactus arm", Vector3(2.2, 0.55, 0.65), Vector3(x + side * 5.9, 3.0, -z - 5.0), cactus_mat)
-		else:
+		elif selected_track == 2:
 			var trunk_mat := _material(Color(0.18, 0.24, 0.29), 0.0)
 			var ice_mat := _material(Color(0.58, 0.82, 0.94), 0.12)
 			_box_at(track_scenery_root, "Frost tree trunk", Vector3(0.8, 5.0, 0.8), Vector3(x, 2.2, -z), trunk_mat)
@@ -334,6 +338,34 @@ func _build_track_scenery(z: float) -> void:
 				crystal.rotation_degrees = Vector3(0, 24.0, 8.0)
 				crystal.material_override = _emission_material(Color(0.35, 0.78, 1.0), 1.3)
 				track_scenery_root.add_child(crystal)
+		elif selected_track == 3:
+			var sea_mat := _material(Color(0.015, 0.28, 0.34), 0.28)
+			_box_at(track_scenery_root, "Coastal ocean", Vector3(34.0, 0.5, 30.0), Vector3(float(side) * 34.0, -0.65, -z - 12.0), sea_mat)
+			var cliff_mat := _material(Color(0.34, 0.27, 0.18), 0.08)
+			var cliff := _box_at(track_scenery_root, "Coastal cliff", Vector3(randf_range(9.0, 15.0), randf_range(9.0, 19.0), 25.0), Vector3(x, 4.0, -z - 10.0), cliff_mat)
+			cliff.rotation.z = randf_range(-0.12, 0.12)
+			var palm_mat := _material(Color(0.28, 0.18, 0.09), 0.0)
+			_box_at(track_scenery_root, "Palm trunk", Vector3(0.48, 8.0, 0.48), Vector3(x + side * 5.0, 3.4, -z), palm_mat)
+			var leaf_mat := _material(Color(0.08, 0.38, 0.19), 0.0)
+			for leaf in range(5):
+				var frond := _box_at(track_scenery_root, "Palm frond", Vector3(0.22, 0.16, 5.8), Vector3(x + side * 5.0, 7.3, -z), leaf_mat)
+				frond.rotation.y = float(leaf) * TAU / 5.0
+				frond.rotation.x = -0.18
+			if z > 0.0 and int(z) % 480 == 0:
+				var beacon_mat := _emission_material(Color(0.1, 0.95, 0.82), 2.4)
+				_box_at(track_scenery_root, "Coastal route beacon", Vector3(0.35, 7.0, 0.35), Vector3(x + side * 8.0, 3.5, -z - 7.0), beacon_mat)
+		else:
+			var basalt_mat := _material(Color(0.075, 0.045, 0.05), 0.18)
+			var basalt := _box_at(track_scenery_root, "Volcanic basalt", Vector3(randf_range(8.0, 15.0), randf_range(10.0, 24.0), randf_range(10.0, 20.0)), Vector3(x, 4.5, -z), basalt_mat)
+			basalt.rotation.y = randf_range(-0.55, 0.55)
+			var lava_mat := _emission_material(Color(1.0, 0.12, 0.015), 2.8)
+			_box_at(track_scenery_root, "Lava fissure", Vector3(randf_range(4.0, 8.0), 0.12, 18.0), Vector3(x + side * 7.0, -0.48, -z - 9.0), lava_mat)
+			var smoke_mat := _material(Color(0.12, 0.075, 0.075), 0.0)
+			var plume := _box_at(track_scenery_root, "Volcanic smoke plume", Vector3(3.5, randf_range(12.0, 22.0), 3.5), Vector3(x - side * 4.0, 10.0, -z - 6.0), smoke_mat)
+			plume.rotation.z = randf_range(-0.16, 0.16)
+			if z > 0.0 and int(z) % 480 == 0:
+				var vent_mat := _emission_material(Color(1.0, 0.22, 0.025), 3.5)
+				_box_at(track_scenery_root, "Lava vent", Vector3(2.8, 0.35, 2.8), Vector3(x + side * 6.0, 0.0, -z - 8.0), vent_mat)
 
 func _build_streetlights(z: float) -> void:
 	var pole_mat := _material(Color(0.035, 0.055, 0.09), 0.72)
