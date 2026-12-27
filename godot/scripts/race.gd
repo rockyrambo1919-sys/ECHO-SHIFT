@@ -292,11 +292,20 @@ func _build_world() -> void:
 	_box("Road", Vector3(ROAD_WIDTH, 0.35, ROAD_LENGTH), Vector3(0, -0.45, -ROAD_LENGTH/2), road_mat)
 	_box("Left shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(-10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
 	_box("Right shoulder", Vector3(2.4, 0.4, ROAD_LENGTH), Vector3(10.2, -0.35, -ROAD_LENGTH/2), shoulder_mat)
-	# Keep the Android scene lightweight: continuous edge rails and fewer
-	# decorative nodes avoid hundreds of separate draw calls during startup.
-	_box("Center lane markers", Vector3(0.18, 0.04, ROAD_LENGTH - 24.0), Vector3(0, -0.255, -ROAD_LENGTH / 2.0), line_mat)
+	# Layered road markings: dashed lane dividers plus illuminated edge lines.
+	var lane_mat := _material(Color(0.82, 0.88, 0.94), 0.18)
+	for z in range(18, int(ROAD_LENGTH) - 18, 28):
+		_box("Lane dash L %d" % z, Vector3(0.13, 0.035, 7.0), Vector3(-2.95, -0.245, -float(z)), lane_mat)
+		_box("Lane dash R %d" % z, Vector3(0.13, 0.035, 7.0), Vector3(2.95, -0.245, -float(z)), lane_mat)
+	_box("Center lane markers", Vector3(0.10, 0.035, ROAD_LENGTH - 24.0), Vector3(0, -0.25, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow L", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(-8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
 	_box("Edge glow R", Vector3(0.12, 0.08, ROAD_LENGTH), Vector3(8.8, -0.22, -ROAD_LENGTH / 2.0), line_mat)
+	var grid_mat := _material(Color(0.92, 0.94, 1.0), 0.12)
+	for grid_row in range(4):
+		for grid_col in range(6):
+			var grid_x := -7.0 + float(grid_col) * 2.8
+			var grid_z := 10.0 + float(grid_row) * 5.0
+			_box("Starting grid %d %d" % [grid_row, grid_col], Vector3(1.25, 0.045, 2.1), Vector3(grid_x, -0.235, grid_z), grid_mat)
 	track_scenery_root = Node3D.new()
 	track_scenery_root.name = "TrackScenery"
 	add_child(track_scenery_root)
