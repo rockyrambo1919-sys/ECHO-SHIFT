@@ -1356,6 +1356,9 @@ func _animate_imported_wheels(delta: float, steering: float) -> void:
 func _apply_car_appearance() -> void:
 	if car_style_root != null and _load_supercar_model(selected_car):
 		return
+	imported_car_model = null
+	imported_wheels.clear()
+	imported_front_wheels.clear()
 	for old_part in car_style_root.get_children():
 		old_part.queue_free()
 	# Rebuild the shell whenever the selected garage car changes.
