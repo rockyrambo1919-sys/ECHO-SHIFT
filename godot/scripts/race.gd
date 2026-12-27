@@ -1207,14 +1207,20 @@ func _refresh_garage() -> void:
 	var engine := garage_engine_levels[selected_car]
 	var handling := garage_handling_levels[selected_car]
 	var nitro_level := garage_nitro_levels[selected_car]
+	var engine_cost := 250 + engine * 200
+	var handling_cost := 250 + handling * 200
+	var nitro_cost := 250 + nitro_level * 200
 	garage_balance_label.text = "KONTO  /  %d CREDITS" % garage_credits
-	var unlock_text := "FREIGESCHALTET" if _is_car_unlocked(selected_car) else "GESPERRT • %d SIEGE BENÖTIGT" % [ [0, 1, 2, 3, 4, 5, 7, 9, 12][selected_car] ]
+	var unlock_text := "FREIGESCHALTET" if _is_car_unlocked(selected_car) else "GESPERRT • %d SIEGE BENÖTIGT" % [[0, 1, 2, 3, 4, 5, 7, 9, 12][selected_car]]
 	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
 	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
-	garage_stats_label.text = "V-MAX  %d KM/H     BESCHLEUNIGUNG  STUFE %d\nLENKUNG  STUFE %d     NITRO  STUFE %d\nUPGRADES VERBESSERN DEIN FAHRZEUG DAUERHAFT." % [int(_car_top_speed(selected_car)), engine, handling, nitro_level]
-	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "%d CREDITS" % (250 + engine * 200)]
-	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "%d CREDITS" % (250 + handling * 200)]
-	garage_nitro_button.text = "NITRO-SYSTEM  %d/5   •   %s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "%d CREDITS" % (250 + nitro_level * 200)]
+	garage_stats_label.text = "V-MAX  %d KM/H   •   NITRO-V-MAX  %d KM/H\nBESCHL.  %.0f   •   LENKUNG  %.2f\nMOTOR %d/5   •   FAHRWERK %d/5   •   NITRO %d/5" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), _car_acceleration(selected_car), _car_steering(selected_car), engine, handling, nitro_level]
+	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "%d CREDITS" % engine_cost]
+	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "%d CREDITS" % handling_cost]
+	garage_nitro_button.text = "NITRO-SYSTEM  %d/5\n%s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "%d CREDITS" % nitro_cost]
+	garage_engine_button.disabled = engine >= 5 or garage_credits < engine_cost
+	garage_handling_button.disabled = handling >= 5 or garage_credits < handling_cost
+	garage_nitro_button.disabled = nitro_level >= 5 or garage_credits < nitro_cost
 
 func _car_top_speed(index: int) -> float:
 	return float(CAR_TOP_SPEEDS[index]) + float(garage_engine_levels[index]) * 7.0
