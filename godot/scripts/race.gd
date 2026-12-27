@@ -34,7 +34,7 @@ var timer_label: Label
 var best_time_label: Label
 var best_time := 0.0
 var total_wins := 0
-var car_best_times := [0.0, 0.0, 0.0]
+var car_best_times := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var nitro_bar: ProgressBar
 var tilt_center := 0.0
 var mobile_controls := false
@@ -68,20 +68,20 @@ var garage_stats_label: Label
 var garage_engine_button: Button
 var garage_handling_button: Button
 var garage_nitro_button: Button
-var garage_engine_levels: Array[int] = [0, 0, 0]
-var garage_handling_levels: Array[int] = [0, 0, 0]
-var garage_nitro_levels: Array[int] = [0, 0, 0]
+var garage_engine_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+var garage_handling_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+var garage_nitro_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var garage_credits := 1200
 const TRACK_NAMES := ["NEON CITY", "DESERT RUN", "FROST CIRCUIT"]
 const TRACK_SKY_COLORS := [Color(0.018, 0.025, 0.075), Color(0.12, 0.045, 0.018), Color(0.025, 0.075, 0.13)]
 const TRACK_ROAD_COLORS := [Color(0.035, 0.043, 0.065), Color(0.105, 0.075, 0.045), Color(0.58, 0.68, 0.76)]
 const TRACK_GLOW_COLORS := [Color(0.1, 0.85, 1.0), Color(1.0, 0.48, 0.08), Color(0.55, 0.9, 1.0)]
-const CAR_NAMES := ["GT RACE", "RUBY SUV", "ELECTRIC HYPER"]
-const CAR_COLORS := [Color(0.88, 0.9, 0.94), Color(0.72, 0.035, 0.08), Color(0.035, 0.16, 0.82)]
-const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0]
-const CAR_ACCELERATION := [95.0, 88.0, 112.0]
-const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0]
-const CAR_STEERING := [1.0, 0.88, 1.15]
+const CAR_NAMES := ["GT RACE", "RUBY SUV", "ELECTRIC HYPER", "V12 TOURER", "E-SPORT GT", "AMERICAN V8", "TRACK VIPER", "WEDGE X", "SUPER SALOON"]
+const CAR_COLORS := [Color(0.88, 0.9, 0.94), Color(0.72, 0.035, 0.08), Color(0.035, 0.16, 0.82), Color(0.72, 0.68, 0.52), Color(0.12, 0.72, 0.82), Color(0.82, 0.22, 0.08), Color(0.82, 0.82, 0.88), Color(0.95, 0.48, 0.06), Color(0.22, 0.28, 0.38)]
+const CAR_TOP_SPEEDS := [225.0, 245.0, 215.0, 238.0, 232.0, 242.0, 250.0, 255.0, 228.0]
+const CAR_ACCELERATION := [95.0, 88.0, 112.0, 91.0, 108.0, 96.0, 102.0, 116.0, 90.0]
+const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0, 298.0, 292.0, 305.0, 312.0, 318.0, 290.0]
+const CAR_STEERING := [1.0, 0.88, 1.15, 0.94, 1.12, 0.91, 1.05, 1.08, 0.96]
 const APP_VERSION := "1.2.0"
 const CONTENT_VERSION := "1.1.1"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
@@ -297,8 +297,7 @@ func _build_track_scenery(z: float) -> void:
 		var rail_mat := _material(Color(0.16, 0.2, 0.27) if selected_track == 2 else Color(0.24, 0.19, 0.13) if selected_track == 1 else Color(0.045, 0.09, 0.14), 0.62)
 		var rail_glow := _emission_material(TRACK_GLOW_COLORS[selected_track], 1.15)
 		_box_at(track_scenery_root, "Track safety barrier", Vector3(0.42, 0.9, 28.0), Vector3(float(side) * 11.6, 0.15, -z - 12.0), rail_mat)
-		for marker_z in [-3.0, -15.0, -27.0]:
-			_box_at(track_scenery_root, "Barrier reflector", Vector3(0.12, 0.18, 0.55), Vector3(float(side) * 11.34, 0.32, -z + marker_z), rail_glow)
+		for marker_z in [-3.0, -15.0, -27.0]:			_box_at(track_scenery_root, "Barrier reflector", Vector3(0.12, 0.18, 0.55), Vector3(float(side) * 11.34, 0.32, -z + marker_z), rail_glow)
 		if selected_track == 1:
 			var rock_mat := _material(Color(randf_range(0.28, 0.48), randf_range(0.13, 0.23), randf_range(0.055, 0.11)), 0.0)
 			var rock := _box_at(track_scenery_root, "Desert rock", Vector3(randf_range(7.0, 13.0), randf_range(8.0, 22.0), randf_range(9.0, 17.0)), Vector3(x, 3.5, -z), rock_mat)
@@ -597,8 +596,7 @@ func _build_rear_lightbar(parent: Node3D, glow: Material, width: float, z: float
 	lens.radius = 0.055
 	lens.height = width
 	lens.radial_segments = 12
-	lens.rings = 4
-	lamp.mesh = lens
+	lens.rings = 4	lamp.mesh = lens
 	lamp.position = Vector3(0, 0.2, z)
 	lamp.rotation.z = PI / 2.0
 	lamp.material_override = glow
@@ -897,8 +895,7 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
 	button.anchor_left = anchor.x
-	button.anchor_right = anchor.x
-	button.anchor_top = anchor.y
+	button.anchor_right = anchor.x	button.anchor_top = anchor.y
 	button.anchor_bottom = anchor.y
 	button.offset_left = offset.x
 	button.offset_top = offset.y
@@ -1197,8 +1194,7 @@ func _physics_process(delta: float) -> void:
 		speed = minf(_car_nitro_limit(selected_car),speed+105.0*delta)
 	var next_x: float = player.position.x + steering * (4.8 + speed / 65.0) * _car_steering(selected_car) * delta
 	# Road-edge contact now has a real driving consequence instead of silently
-	# clamping the car: lose speed and get pushed back toward the racing line.
-	if absf(next_x) > 6.55:
+	# clamping the car: lose speed and get pushed back toward the racing line.	if absf(next_x) > 6.55:
 		next_x = clampf(next_x, -6.55, 6.55)
 		if collision_cooldown <= 0.0 and speed > 35.0:
 			speed *= 0.72
@@ -1308,7 +1304,13 @@ func _supercar_model_path(index: int) -> String:
 	var model_files := [
 		"res://assets/supercars/gt-race-supercar.glb",
 		"res://assets/supercars/super-suv.glb",
-		"res://assets/supercars/electric-hypercar.glb"
+		"res://assets/supercars/electric-hypercar.glb",
+		"res://assets/supercars/v12-grand-tourer.glb",
+		"res://assets/supercars/electric-super-gt.glb",
+		"res://assets/supercars/american-v8-supercar.glb",
+		"res://assets/supercars/front-engine-track-supercar.glb",
+		"res://assets/supercars/wedge-supercar.glb",
+		"res://assets/supercars/four-door-super-saloon.glb"
 	]
 	return model_files[clampi(index, 0, model_files.size() - 1)]
 
@@ -1475,7 +1477,13 @@ func _refresh_car_info() -> void:
 	var descriptions := [
 		"GT RACE • BALANCIERTER STRASSENRENNER",
 		"RUBY SUV • KRAFTVOLLER ALLROUNDER",
-		"ELECTRIC HYPER • AGILITÄT & BESCHLEUNIGUNG"
+		"ELECTRIC HYPER • AGILITÄT & BESCHLEUNIGUNG",
+		"V12 TOURER • LANGSTRECKEN-GRAN TURISMO",
+		"E-SPORT GT • ELEKTRISCHER PERFORMANCE-GT",
+		"AMERICAN V8 • FRONTMOTOR-POWER",
+		"TRACK VIPER • RENNSTRECKEN-SPEZIALIST",
+		"WEDGE X • KEILFÖRMIGER HYPERSPORTLER",
+		"SUPER SALOON • VIERTÜRIGE PERFORMANCE"
 	]
 	var record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
 	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\nBESCHL.: %.0f  •  LENKUNG: %.2f\nMOTOR %d/5  •  FAHRWERK %d/5  •  NITRO %d/5\nCREDITS: %d  •  BESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), _car_acceleration(selected_car), _car_steering(selected_car), garage_engine_levels[selected_car], garage_handling_levels[selected_car], garage_nitro_levels[selected_car], garage_credits, record_text, total_wins]
@@ -1498,17 +1506,3 @@ func _restart_race() -> void:
 	start_button.visible = true
 	race_time = 0.0
 	timer_label.text = "ZEIT  /  00:00.00"
-	speed = 0.0
-	race_distance = 0.0
-	next_checkpoint = 0
-	checkpoint_label.text = "CHECKPOINT  0 / 3"
-	checkpoint_label.remove_theme_color_override("font_color")
-	nitro = 100.0
-	nitro_active = false
-	collision_cooldown = 0.0
-	player.position = Vector3(0, 0.65, 4)
-	player.rotation = Vector3.ZERO
-	for i in range(rivals.size()):
-		rivals[i].position = Vector3(rival_base_x[i], 0.65, -32.0 - i * 24.0)
-	finish_label.text = ""
-	restart_button.visible = false
