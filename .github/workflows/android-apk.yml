@@ -111,6 +111,22 @@ jobs:
           rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images" "$ANDROID_HOME/sources" "$ANDROID_HOME/ndk"
           rm -rf /root/.cache/*
           df -h
+      - name: Fetch and verify licensed supercar models
+        run: |
+          set -euo pipefail
+          MODEL_ZIP=/tmp/echo-shift-supercars.zip
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://vinish-models.pages.dev/supercars/supercars.zip \
+            --output "$MODEL_ZIP"
+          echo "f1d7ad9e042fb7cda97672bbcfe23321e73b6c3e1c55086c33ed7fb228c9a012  $MODEL_ZIP" | sha256sum --check
+          mkdir -p godot/assets/supercars
+          unzip -o "$MODEL_ZIP" 'supercars/*.glb' 'supercars/LICENSE.txt' 'supercars/CREDITS.txt' 'supercars/README.txt' -d /tmp/echo-shift-models
+          cp /tmp/echo-shift-models/supercars/*.glb godot/assets/supercars/
+          cp /tmp/echo-shift-models/supercars/LICENSE.txt /tmp/echo-shift-models/supercars/CREDITS.txt godot/assets/supercars/
+          test -s godot/assets/supercars/gt-race-supercar.glb
+          test -s godot/assets/supercars/super-suv.glb
+          test -s godot/assets/supercars/electric-hypercar.glb
+          echo "Verified and staged $(find godot/assets/supercars -maxdepth 1 -name '*.glb' | wc -l) GLB vehicle models."
       - name: Import project
         run: godot --headless --editor --path godot --quit
       - name: Run main scene startup test
