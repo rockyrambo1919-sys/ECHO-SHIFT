@@ -132,8 +132,24 @@ jobs:
           test -s godot/assets/supercars/super-suv.glb
           test -s godot/assets/supercars/electric-hypercar.glb
           echo "Verified and staged $(find godot/assets/supercars -maxdepth 1 -name '*.glb' | wc -l) GLB vehicle models."
-      - name: Import project
-        run: godot --headless --editor --path godot --quit
+      - name: Import project without Android export editor plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_FILE="godot/project.godot"
+          cp "$PROJECT_FILE" /tmp/echo-project.godot.original
+          restore_project() { cp /tmp/echo-project.godot.original "$PROJECT_FILE"; }
+          trap restore_project EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("godot/project.godot")
+          s = p.read_text()
+          old = 'enabled=PackedStringArray("res://addons/EchoShiftInstaller/plugin.cfg")'
+          if old not in s:
+              raise SystemExit("Expected Android export plugin setting not found")
+          p.write_text(s.replace(old, 'enabled=PackedStringArray()', 1))
+          PY
+          godot --headless --editor --path godot --quit
       - name: Run main scene startup test
         shell: bash
         run: |
