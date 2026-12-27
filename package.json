@@ -4,7 +4,7 @@
   "private": true,
   "description": "ECHO SHIFT - WebGL 3D Arcade Racing",
   "scripts": {
-    "build": "mkdir -p dist && cp racer.html dist/index.html",
+    "build": "mkdir -p dist && cp racer.html dist/index.html && cp race3d.js dist/race3d.js && if [ -d assets ]; then cp -R assets dist/assets; fi",
     "android:sync": "cap sync android"
   },
   "dependencies": {
