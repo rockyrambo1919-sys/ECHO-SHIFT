@@ -1333,6 +1333,8 @@ func _load_supercar_model(index: int) -> bool:
 			imported_wheels.append(wheel)
 			if wheel_name == "Wheel_FL" or wheel_name == "Wheel_FR":
 				imported_front_wheels.append(wheel)
+	if imported_wheels.size() != 4:
+		push_warning("Supercar model has %d/4 named wheel nodes: %s" % [imported_wheels.size(), model_path])
 	return true
 
 func _find_model_node(root: Node, target_name: String) -> Node3D:
