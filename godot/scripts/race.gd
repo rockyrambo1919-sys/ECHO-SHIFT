@@ -8,6 +8,7 @@ const BEST_TIME_FILE := "user://echo_shift_best_time.txt"
 const SELECTED_CAR_FILE := "user://echo_shift_selected_car.txt"
 const SELECTED_TRACK_FILE := "user://echo_shift_selected_track.txt"
 const CAREER_FILE := "user://echo_shift_career.txt"
+const STORY_FILE := "user://echo_shift_story.cfg"
 const CAR_RECORDS_FILE := "user://echo_shift_car_records.cfg"
 const GARAGE_FILE := "user://echo_shift_garage.cfg"
 
@@ -34,6 +35,14 @@ var timer_label: Label
 var best_time_label: Label
 var best_time := 0.0
 var total_wins := 0
+var story_mission := 0
+const STORY_MISSIONS := [
+	"MISSION 1: QUALIFIZIERE DICH IN NEON CITY",
+	"MISSION 2: SCHLAGE DIE RIVALEN IM DESERT RUN",
+	"MISSION 3: HOL DIR DEN SIEG IM FROST CIRCUIT",
+	"MISSION 4: BEWEISE DICH AUF DER COASTAL RUN",
+	"MISSION 5: BESIEGE DEN ECHO-CHAMPION"
+]
 var car_best_times := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var nitro_bar: ProgressBar
 var tilt_center := 0.0
@@ -100,6 +109,7 @@ func _ready() -> void:
 		tilt_center = Input.get_accelerometer().x
 	_load_best_time()
 	_load_career_stats()
+	_load_story_progress()
 	_load_car_records()
 	_load_garage_data()
 	_load_selected_car()
@@ -169,6 +179,28 @@ func _load_career_stats() -> void:
 	var file := FileAccess.open(CAREER_FILE, FileAccess.READ)
 	if file != null:
 		total_wins = maxi(0, file.get_as_text().strip_edges().to_int())
+
+func _load_story_progress() -> void:
+	var story := ConfigFile.new()
+	if story.load(STORY_FILE) == OK:
+		story_mission = clampi(int(story.get_value("campaign", "mission", 0)), 0, STORY_MISSIONS.size())
+
+func _save_story_progress() -> void:
+	var story := ConfigFile.new()
+	story.set_value("campaign", "mission", story_mission)
+	story.save(STORY_FILE)
+
+func _complete_story_mission(finish_position: int) -> String:
+	if story_mission >= STORY_MISSIONS.size():
+		return "KAMPAGNE ABGESCHLOSSEN • FREIES RENNEN"
+	if finish_position > 3:
+		return "MISSION NICHT GESCHAFFT • PLATZ 1–3 ERFORDERLICH"
+	var completed := STORY_MISSIONS[story_mission]
+	story_mission += 1
+	_save_story_progress()
+	if story_mission >= STORY_MISSIONS.size():
+		return completed + "\\nKAMPAGNE ABGESCHLOSSEN!"
+	return completed + "\\nNÄCHSTE: " + STORY_MISSIONS[story_mission]
 
 func _save_career_stats() -> void:
 	var file := FileAccess.open(CAREER_FILE, FileAccess.WRITE)
@@ -1300,6 +1332,7 @@ func _physics_process(delta: float) -> void:
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
 		var finish_position := _race_position()
+		var story_result := _complete_story_mission(finish_position)
 		var race_reward: int = [900, 650, 500, 400, 350, 300][finish_position - 1]
 		garage_credits += race_reward
 		_save_garage_data()
@@ -1311,7 +1344,7 @@ func _physics_process(delta: float) -> void:
 		_refresh_car_info()
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
 		var car_result_text: String = "NEUE " + CAR_NAMES[selected_car] + "-BESTZEIT!" if car_record else CAR_NAMES[selected_car] + "-BESTZEIT: " + _format_race_time(car_best_times[selected_car])
-		finish_label.text = "ZIEL ERREICHT!  /  PLATZ %d\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\n+%d CREDITS  •  KARRIERE-SIEGE: %d" % [finish_position, _format_race_time(race_time), result_text, car_result_text, race_reward, total_wins]
+		finish_label.text = "ZIEL ERREICHT!  /  PLATZ %d\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\n+%d CREDITS  •  KARRIERE-SIEGE: %d\\n%s" % [finish_position, _format_race_time(race_time), result_text, car_result_text, race_reward, total_wins, story_result]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 		start_button.visible = false
