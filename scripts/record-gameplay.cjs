@@ -10,7 +10,9 @@ const server = http.createServer((req, res) => {
   if (!target.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   fs.readFile(target, (err, data) => {
     if (err) { res.writeHead(404).end(); return; }
-    res.setHeader('Content-Type', target.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream');
+    const ext = path.extname(target).toLowerCase();
+    const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.webp': 'image/webp', '.png': 'image/png' };
+    res.setHeader('Content-Type', mime[ext] || 'application/octet-stream');
     res.end(data);
   });
 });
