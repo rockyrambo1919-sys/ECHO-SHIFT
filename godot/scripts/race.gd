@@ -76,6 +76,7 @@ var garage_showcase_root: Node3D
 var garage_balance_label: Label
 var garage_vehicle_label: Label
 var garage_stats_label: Label
+var garage_feedback_label: Label
 var garage_engine_button: Button
 var garage_handling_button: Button
 var garage_nitro_button: Button
@@ -1141,6 +1142,13 @@ func _build_garage_panel() -> void:
 	garage_stats_label.add_theme_font_size_override("font_size", 14 if compact else 16)
 	garage_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(garage_stats_label)
+	garage_feedback_label = Label.new()
+	garage_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	garage_feedback_label.add_theme_font_size_override("font_size", 12 if compact else 14)
+	garage_feedback_label.add_theme_color_override("font_color", Color(0.35, 0.95, 0.78))
+	garage_feedback_label.text = "UPGRADES VERBESSERN DEIN AKTUELLES FAHRZEUG."
+	layout.add_child(garage_feedback_label)
 	var engine_row := HBoxContainer.new()
 	layout.add_child(engine_row)
 	garage_engine_button = Button.new()
@@ -1221,6 +1229,8 @@ func _buy_garage_upgrade(kind: String) -> void:
 	levels[selected_car] = level + 1
 	_save_garage_data()
 	_refresh_garage()
+	var upgrade_names := {"engine": "MOTOR", "handling": "FAHRWERK", "nitro": "NITRO-SYSTEM"}
+	garage_feedback_label.text = "%s VERBESSERT: STUFE %d/5  •  -%d CREDITS" % [upgrade_names[kind], level + 1, cost]
 	_refresh_car_info()
 
 func _refresh_garage() -> void:
