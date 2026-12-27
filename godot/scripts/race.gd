@@ -1512,5 +1512,19 @@ func _restart_race() -> void:
 	countdown_go_shown = false
 	countdown_label.text = "AUTO WÄHLEN"
 	start_button.visible = true
+	restart_button.visible = false
+	finish_label.text = ""
 	race_time = 0.0
 	timer_label.text = "ZEIT  /  00:00.00"
+	speed = 0.0
+	race_distance = 0.0
+	next_checkpoint = 0
+	checkpoint_label.text = "CHECKPOINT  0 / 3"
+	checkpoint_label.remove_theme_color_override("font_color")
+	nitro = 100.0
+	nitro_active = false
+	collision_cooldown = 0.0
+	player.position = Vector3(0, 0.65, 4)
+	player.rotation = Vector3.ZERO
+	for i in range(rivals.size()):
+		rivals[i].position = Vector3(rival_base_x[i], 0.65, -32.0 - i * 24.0)
