@@ -1,6 +1,8 @@
 # ECHO SHIFT – Supercar model integration
 
-The game loader is prepared to use the following supplied GLB models when they are present in this folder:
+The Android build workflow downloads the original supercar pack from the model creator's public download endpoint, verifies it against the SHA-256 checksum of the supplied archive, and stages all nine GLB files in this folder before Godot imports the project.
+
+The garage currently uses these three models:
 
 | Garage slot | Model file | Vehicle |
 |---|---|---|
@@ -8,12 +10,12 @@ The game loader is prepared to use the following supplied GLB models when they a
 | 2 | `super-suv.glb` | Ruby Red Super SUV |
 | 3 | `electric-hypercar.glb` | Electric Hypercar |
 
-Copy the GLB files from the user's `supercars.zip` into this folder. Godot 4 imports GLB scenes automatically. The loader keeps the existing procedural car as a fallback until the GLB files are present.
+The other six GLBs are staged for future garage expansion. The loader retains the existing fallback model if an imported model is missing.
 
-The integration changes the model orientation and vertical placement for the game, and adds runtime wheel-spin and front-wheel steering animation. The original model geometry and textures are otherwise kept intact.
+The imported model is rotated to face the race direction and lowered to align its ground-level origin with the player pivot. Wheel rotation uses the model's YXZ rotation order, with opposite spin direction on right-hand wheels and steering on the front axle.
 
 ## Attribution
 
-"Supercars" by vinish.dev (https://vinish.dev/free-3d-models/supercars/), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Changes made: selected models are integrated into the garage loader; model orientation and placement are adjusted; wheel animation is added.
+"Supercars" by vinish.dev (https://vinish.dev/free-3d-models/supercars/), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Changes made: selected models are integrated into the garage loader; model orientation and placement are adjusted; runtime wheel rotation and front-wheel steering are added.
 
-The model binaries are not included in this repository branch yet. Add the original GLB files before expecting the imported cars to appear in-game.
+The original `LICENSE.txt` and `CREDITS.txt` are copied into this folder during the Android build.
