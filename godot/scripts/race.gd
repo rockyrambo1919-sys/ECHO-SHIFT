@@ -1096,16 +1096,38 @@ func _build_garage_panel() -> void:
 	garage_panel.offset_bottom = 0
 	garage_panel.visible = false
 	garage_panel.z_index = 20
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.025, 0.055, 0.96)
+	panel_style.border_color = Color(0.08, 0.72, 0.95, 0.9)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(16)
+	panel_style.shadow_color = Color(0.0, 0.55, 0.9, 0.22)
+	panel_style.shadow_size = 12
+	garage_panel.add_theme_stylebox_override("panel", panel_style)
 	hud.add_child(garage_panel)
 	var compact: bool = get_viewport().get_visible_rect().size.x < 600.0
+	var margins := MarginContainer.new()
+	margins.add_theme_constant_override("margin_left", 12 if compact else 24)
+	margins.add_theme_constant_override("margin_right", 12 if compact else 24)
+	margins.add_theme_constant_override("margin_top", 10 if compact else 20)
+	margins.add_theme_constant_override("margin_bottom", 10 if compact else 20)
+	garage_panel.add_child(margins)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6 if compact else 10)
-	garage_panel.add_child(layout)
+	margins.add_child(layout)
 	var heading := Label.new()
 	heading.text = "ECHO SHIFT  /  FAHRZEUG-GARAGE"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 19 if compact else 24)
+	heading.add_theme_color_override("font_color", Color(0.25, 0.88, 1.0))
 	layout.add_child(heading)
+	var showroom_caption := Label.new()
+	showroom_caption.text = "SHOWROOM  /  WÄHLE DEINEN RENNWAGEN UND RÜSTE IHN AUF"
+	showroom_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	showroom_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	showroom_caption.add_theme_font_size_override("font_size", 10 if compact else 12)
+	showroom_caption.add_theme_color_override("font_color", Color(0.55, 0.72, 0.84))
+	layout.add_child(showroom_caption)
 	garage_balance_label = Label.new()
 	garage_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	garage_balance_label.add_theme_font_size_override("font_size", 16 if compact else 19)
