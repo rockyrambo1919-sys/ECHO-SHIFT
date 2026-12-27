@@ -27,10 +27,14 @@ const server = http.createServer((req, res) => {
     recordVideo: { dir: 'artifacts', size: { width: 720, height: 1280 } }
   });
   const page = await context.newPage();
+  page.on('pageerror', error => console.error('PAGE_ERROR:', error.stack || error.message));
+  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_ERROR:', message.text()); });
+  page.on('requestfailed', request => console.error('REQUEST_FAILED:', request.url(), request.failure()?.errorText));
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   if (!response || !response.ok()) throw new Error('Game page did not load');
   await page.locator('#start').waitFor({ state: 'visible', timeout: 10000 });
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => window.__ECHO_3D_READY === true, { timeout: 15000 });
+  await page.screenshot({ path: 'artifacts/ECHO-SHIFT-3D-preview.png' });
   await page.evaluate(() => document.getElementById('start').click());
   await page.waitForFunction(() => document.getElementById('menu').classList.contains('hidden'), { timeout: 5000 });
   await page.waitForTimeout(1500);
