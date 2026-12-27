@@ -1473,13 +1473,12 @@ func _refresh_car_info() -> void:
 	if car_info_label == null:
 		return
 	var descriptions := [
-		"BALANCE • STRASSENRENNER",
-		"VORTEX • MAXIMALE ENDGESCHWINDIGKEIT",
-		"PHANTOM • AGILITÄT & BESCHLEUNIGUNG"
+		"GT RACE • BALANCIERTER STRASSENRENNER",
+		"RUBY SUV • KRAFTVOLLER ALLROUNDER",
+		"ELECTRIC HYPER • AGILITÄT & BESCHLEUNIGUNG"
 	]
-	var handling := ["LENKUNG: AUSGEWOGEN", "LENKUNG: PRÄZISE", "LENKUNG: AGIL"]
 	var record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
-	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\nMOTOR %d/5  •  FAHRWERK %d/5\nBESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), garage_engine_levels[selected_car], garage_handling_levels[selected_car], record_text, total_wins]
+	car_info_label.text = "GARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\nBESCHL.: %.0f  •  LENKUNG: %.2f\nMOTOR %d/5  •  FAHRWERK %d/5  •  NITRO %d/5\nCREDITS: %d  •  BESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), _car_acceleration(selected_car), _car_steering(selected_car), garage_engine_levels[selected_car], garage_handling_levels[selected_car], garage_nitro_levels[selected_car], garage_credits, record_text, total_wins]
 
 func _start_race() -> void:
 	if race_started or race_finished:
