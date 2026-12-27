@@ -4,15 +4,17 @@
   "private": true,
   "description": "ECHO SHIFT - WebGL 3D Arcade Racing",
   "scripts": {
-    "build": "mkdir -p dist && cp racer.html dist/index.html && cp race3d.js dist/race3d.js && if [ -d assets ]; then cp -R assets dist/assets; fi",
+    "build": "mkdir -p dist && cp racer.html dist/index.html && npx esbuild race3d.js --bundle --format=esm --outfile=dist/race3d.bundle.js && if [ -d assets ]; then cp -R assets dist/assets; fi",
     "android:sync": "cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.1",
-    "@capacitor/core": "^6.2.1"
+    "@capacitor/core": "^6.2.1",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.1",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "esbuild": "0.24.2"
   }
 }
