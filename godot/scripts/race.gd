@@ -1197,6 +1197,7 @@ func _physics_process(delta: float) -> void:
 	player.position.x = next_x
 	player.position.z -= speed / 3.6 * delta
 	player.rotation.z = lerpf(player.rotation.z, -steering * 0.12, delta * 5.0)
+	_animate_imported_wheels(delta, steering)
 	race_distance += speed / 3.6 * delta
 	if next_checkpoint < checkpoint_positions.size() and player.position.z <= checkpoint_positions[next_checkpoint]:
 		next_checkpoint += 1
