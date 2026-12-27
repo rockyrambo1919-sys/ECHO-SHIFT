@@ -834,18 +834,31 @@ func _build_hud() -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(24,20)
 	panel.custom_minimum_size = Vector2(250,125)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.025, 0.055, 0.88)
+	panel_style.border_color = Color(0.0, 0.78, 1.0, 0.9)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(10)
+	panel_style.content_margin_left = 14
+	panel_style.content_margin_right = 14
+	panel_style.content_margin_top = 10
+	panel_style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", panel_style)
 	hud.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
 	speed_label = Label.new()
-	speed_label.add_theme_font_size_override("font_size",30)
+	speed_label.add_theme_font_size_override("font_size",34)
+	speed_label.add_theme_color_override("font_color", Color(0.2, 0.92, 1.0))
 	speed_label.text = "000 KM/H"
 	stack.add_child(speed_label)
 	distance_label = Label.new()
-	distance_label.text = "SPRINT  /  0.0 KM"
+	distance_label.text = "DISTANZ  /  0.0 KM"
+	distance_label.add_theme_color_override("font_color", Color(0.78, 0.88, 0.96))
 	stack.add_child(distance_label)
 	timer_label = Label.new()
 	timer_label.text = "ZEIT  /  00:00.00"
+	timer_label.add_theme_color_override("font_color", Color(0.78, 0.88, 0.96))
 	stack.add_child(timer_label)
 	best_time_label = Label.new()
 	best_time_label.text = "BESTZEIT  /  " + (_format_race_time(best_time) if best_time > 0.0 else "--:--.--")
@@ -855,6 +868,12 @@ func _build_hud() -> void:
 	nitro_bar.max_value = 100
 	nitro_bar.value = 100
 	nitro_bar.custom_minimum_size = Vector2(210,18)
+	var nitro_fill := StyleBoxFlat.new()
+	nitro_fill.bg_color = Color(0.0, 0.82, 1.0)
+	nitro_bar.add_theme_stylebox_override("fill", nitro_fill)
+	var nitro_background := StyleBoxFlat.new()
+	nitro_background.bg_color = Color(0.035, 0.07, 0.12)
+	nitro_bar.add_theme_stylebox_override("background", nitro_background)
 	stack.add_child(nitro_bar)
 	# Native touch controls: press and hold to drive on phones/tablets.
 	if mobile_controls:
