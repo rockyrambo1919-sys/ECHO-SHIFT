@@ -53,7 +53,7 @@ function prepare(root,scale=1){root.scale.setScalar(scale);root.traverse(o=>{if(
 let selected=-1,player=null,rivals=[],busy=false,lastMode='menu',elapsed=0,last=0;
 async function choose(i){selected=i;if(player){scene.remove(player);player=null;}const obj=await getCar(i);player=prepare(obj,.92);player.position.set(0,0,0);scene.add(player);const info=document.getElementById('carInfo');if(info)info.textContent=names[i]+' · 3D HYPERCAR · AWD';document.querySelectorAll('.carpick').forEach((b,j)=>b.style.borderColor=j===i?'#00eaff':'#335277');}
 const garage=document.getElementById('garage');if(garage){garage.innerHTML=names.map((n,i)=>'<button class="carpick" data-car="'+i+'">'+n+'</button>').join('');garage.querySelectorAll('[data-car]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.car;window.ECHO_GAME?.setCar(i);choose(i);}));}
-choose(0);
+choose(0).then(()=>{window.__ECHO_3D_READY=true;});
 async function createRivals(i){for(const r of rivals)scene.remove(r);rivals=[];for(let j=0;j<3;j++){const obj=prepare(await getCar((i+[1,4,6][j])%9),.8);obj.position.set([-2.3,2.3,0][j],0,-18-j*17);obj.rotation.y=Math.PI;scene.add(obj);rivals.push(obj);}}
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000||0);last=now;elapsed+=dt;const s=window.ECHO_GAME?.getState?.()||{mode:'menu',car:0,playerX:0,speed:0,boosting:false,paused:false};
