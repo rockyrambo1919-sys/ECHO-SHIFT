@@ -122,7 +122,11 @@ jobs:
           echo "f1d7ad9e042fb7cda97672bbcfe23321e73b6c3e1c55086c33ed7fb228c9a012  $MODEL_ZIP" | sha256sum --check
           mkdir -p godot/assets/supercars
           unzip -o "$MODEL_ZIP" 'supercars/*.glb' 'supercars/LICENSE.txt' 'supercars/CREDITS.txt' 'supercars/README.txt' -d /tmp/echo-shift-models
-          cp /tmp/echo-shift-models/supercars/*.glb godot/assets/supercars/
+          # Import only the three cars currently used by the garage. Keep the full
+          # verified archive available in /tmp without making Godot import every GLB.
+          cp /tmp/echo-shift-models/supercars/gt-race-supercar.glb godot/assets/supercars/
+          cp /tmp/echo-shift-models/supercars/super-suv.glb godot/assets/supercars/
+          cp /tmp/echo-shift-models/supercars/electric-hypercar.glb godot/assets/supercars/
           cp /tmp/echo-shift-models/supercars/LICENSE.txt /tmp/echo-shift-models/supercars/CREDITS.txt godot/assets/supercars/
           test -s godot/assets/supercars/gt-race-supercar.glb
           test -s godot/assets/supercars/super-suv.glb
