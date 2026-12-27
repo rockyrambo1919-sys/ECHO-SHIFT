@@ -1168,8 +1168,14 @@ func _build_garage_panel() -> void:
 	layout.add_child(garage_nitro_button)
 	var actions := HBoxContainer.new()
 	layout.add_child(actions)
+	var previous_car := Button.new()
+	previous_car.text = "‹ ZURÜCK"
+	previous_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	previous_car.custom_minimum_size.y = 46 if compact else 52
+	previous_car.pressed.connect(_garage_previous_car)
+	actions.add_child(previous_car)
 	var next_car := Button.new()
-	next_car.text = "FAHRZEUG WECHSELN  ›"
+	next_car.text = "NÄCHSTES AUTO  ›"
 	next_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_car.custom_minimum_size.y = 46 if compact else 52
 	next_car.pressed.connect(_garage_next_car)
@@ -1205,11 +1211,23 @@ func _close_garage() -> void:
 
 func _garage_next_car() -> void:
 	selected_car = _next_unlocked_car()
+	_refresh_garage_car_selection()
+
+func _garage_previous_car() -> void:
+	for step in range(1, CAR_NAMES.size() + 1):
+		var candidate := posmod(selected_car - step, CAR_NAMES.size())
+		if _is_car_unlocked(candidate):
+			selected_car = candidate
+			break
+	_refresh_garage_car_selection()
+
+func _refresh_garage_car_selection() -> void:
 	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	_apply_car_appearance()
 	_refresh_car_info()
 	_refresh_garage()
+	garage_feedback_label.text = "AUSGEWÄHLT: " + CAR_NAMES[selected_car]
 
 func _buy_garage_upgrade(kind: String) -> void:
 	var levels: Array[int]
