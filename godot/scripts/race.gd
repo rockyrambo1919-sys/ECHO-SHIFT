@@ -14,6 +14,8 @@ const GARAGE_FILE := "user://echo_shift_garage.cfg"
 var player: CharacterBody3D
 var car_style_root: Node3D
 var imported_car_model: Node3D
+var imported_wheels: Array[Node3D] = []
+var imported_front_wheels: Array[Node3D] = []
 var camera_rig: Node3D
 var race_camera: Camera3D
 var world_environment: WorldEnvironment
@@ -1323,7 +1325,33 @@ func _load_supercar_model(index: int) -> bool:
 	# The supplied GLBs face +Z; ECHO SHIFT drives toward -Z.
 	imported_car_model.rotation.y = PI
 	car_style_root.add_child(imported_car_model)
+	imported_wheels.clear()
+	imported_front_wheels.clear()
+	for wheel_name in ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]:
+		var wheel := _find_model_node(imported_car_model, wheel_name)
+		if wheel != null:
+			imported_wheels.append(wheel)
+			if wheel_name == "Wheel_FL" or wheel_name == "Wheel_FR":
+				imported_front_wheels.append(wheel)
 	return true
+
+func _find_model_node(root: Node, target_name: String) -> Node3D:
+	if root.name == target_name and root is Node3D:
+		return root as Node3D
+	for child in root.get_children():
+		var found := _find_model_node(child, target_name)
+		if found != null:
+			return found
+	return null
+
+func _animate_imported_wheels(delta: float, steering: float) -> void:
+	if imported_car_model == null or imported_wheels.is_empty():
+		return
+	var wheel_spin := (speed / 3.6 / 0.34) * delta
+	for wheel in imported_wheels:
+		wheel.rotate_object_local(Vector3.RIGHT, wheel_spin)
+	for wheel in imported_front_wheels:
+		wheel.rotation.y = steering * 0.32
 
 func _apply_car_appearance() -> void:
 	if car_style_root != null and _load_supercar_model(selected_car):
