@@ -1264,7 +1264,7 @@ func _physics_process(delta: float) -> void:
 			best_time_label.text = "BESTZEIT  /  " + _format_race_time(best_time)
 		total_wins += 1
 		var finish_position := _race_position()
-		var race_reward := [900, 650, 500, 400, 350, 300][finish_position - 1]
+		var race_reward: int = [900, 650, 500, 400, 350, 300][finish_position - 1]
 		garage_credits += race_reward
 		_save_garage_data()
 		_save_career_stats()
