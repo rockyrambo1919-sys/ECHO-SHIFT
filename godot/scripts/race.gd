@@ -218,7 +218,7 @@ func _build_world() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = TRACK_SKY_COLORS[selected_track]
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.28, 0.32, 0.55)
+	environment.ambient_light_color = TRACK_AMBIENT_COLORS[selected_track]
 	environment.ambient_light_energy = 0.7
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = environment
