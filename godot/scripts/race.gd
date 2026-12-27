@@ -1083,7 +1083,7 @@ func _close_garage() -> void:
 	car_info_label.visible = true
 
 func _garage_next_car() -> void:
-	selected_car = (selected_car + 1) % CAR_NAMES.size()
+	selected_car = _next_unlocked_car()
 	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	_apply_car_appearance()
@@ -1117,7 +1117,8 @@ func _refresh_garage() -> void:
 	var handling := garage_handling_levels[selected_car]
 	var nitro_level := garage_nitro_levels[selected_car]
 	garage_balance_label.text = "KONTO  /  %d CREDITS" % garage_credits
-	garage_vehicle_label.text = "%s   •   %d / %d" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size()]
+	var unlock_text := "FREIGESCHALTET" if _is_car_unlocked(selected_car) else "GESPERRT • %d SIEGE BENÖTIGT" % [ [0, 1, 2, 3, 4, 5, 7, 9, 12][selected_car] ]
+	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
 	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
 	garage_stats_label.text = "V-MAX  %d KM/H     BESCHLEUNIGUNG  STUFE %d\nLENKUNG  STUFE %d     NITRO  STUFE %d\nUPGRADES VERBESSERN DEIN FAHRZEUG DAUERHAFT." % [int(_car_top_speed(selected_car)), engine, handling, nitro_level]
 	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "%d CREDITS" % (250 + engine * 200)]
@@ -1398,10 +1399,21 @@ func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Materi
 	parent.add_child(node)
 	return node
 
+func _is_car_unlocked(index: int) -> bool:
+	var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
+	return index >= 0 and index < required_wins.size() and total_wins >= required_wins[index]
+
+func _next_unlocked_car() -> int:
+	for step in range(1, CAR_NAMES.size() + 1):
+		var candidate := (selected_car + step) % CAR_NAMES.size()
+		if _is_car_unlocked(candidate):
+			return candidate
+	return selected_car
+
 func _cycle_car() -> void:
 	if race_started or race_finished:
 		return
-	selected_car = (selected_car + 1) % CAR_NAMES.size()
+	selected_car = _next_unlocked_car()
 	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	_apply_car_appearance()
