@@ -32,7 +32,7 @@ const server = http.createServer((req, res) => {
   await page.locator('#start').waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForTimeout(1000);
   await page.evaluate(() => document.getElementById('start').click());
-  await page.waitForFunction(() => document.getElementById('overlay').classList.contains('hidden'), { timeout: 5000 });
+  await page.waitForFunction(() => document.getElementById('menu').classList.contains('hidden'), { timeout: 5000 });
   await page.waitForTimeout(1500);
   const moves = [
     ['ArrowLeft', 700], ['ArrowRight', 900], [' ', 1000],
