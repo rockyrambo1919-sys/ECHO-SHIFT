@@ -1317,6 +1317,8 @@ func _load_supercar_model(index: int) -> bool:
 		push_warning("Supercar scene root is not Node3D: " + model_path)
 		return false
 	imported_car_model.name = "ImportedSupercar"
+	# The supplied GLBs use a ground-level origin; the player pivot is raised 0.65 m.
+	imported_car_model.position.y = -0.65
 	# The supplied GLBs face +Z; ECHO SHIFT drives toward -Z.
 	imported_car_model.rotation.y = PI
 	car_style_root.add_child(imported_car_model)
