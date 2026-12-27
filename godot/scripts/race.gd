@@ -72,6 +72,7 @@ var track_select_button: Button
 var car_select_button: Button
 var car_info_label: Label
 var garage_panel: PanelContainer
+var garage_showcase_root: Node3D
 var garage_balance_label: Label
 var garage_vehicle_label: Label
 var garage_stats_label: Label
@@ -116,6 +117,7 @@ func _ready() -> void:
 	_load_selected_track()
 	_build_world()
 	_build_player()
+	_build_garage_showcase()
 	_build_rivals()
 	_build_finish_gate()
 	_build_checkpoint_gates()
@@ -1041,6 +1043,46 @@ func _add_touch_button(caption: String, action: String, offset: Vector2, dimensi
 	button.tree_exiting.connect(func() -> void: Input.action_release(action))
 
 
+func _build_garage_showcase() -> void:
+	# A compact illuminated plinth makes the selected imported car feel displayed,
+	# without adding another copy of the high-poly vehicle model.
+	garage_showcase_root = Node3D.new()
+	garage_showcase_root.name = "GarageShowroomPlatform"
+	garage_showcase_root.position = Vector3(0, 0, 4)
+	garage_showcase_root.visible = false
+	add_child(garage_showcase_root)
+
+	var base := MeshInstance3D.new()
+	base.name = "ShowroomPlatform"
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 4.15
+	cylinder.bottom_radius = 4.35
+	cylinder.height = 0.22
+	base.mesh = cylinder
+	base.position.y = -0.56
+	base.material_override = _material(Color(0.018, 0.03, 0.055), 0.28)
+	garage_showcase_root.add_child(base)
+
+	var ring := MeshInstance3D.new()
+	ring.name = "CyanShowroomRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 4.18
+	torus.outer_radius = 4.28
+	ring.mesh = torus
+	ring.position.y = -0.43
+	ring.material_override = _emission_material(TRACK_GLOW_COLORS[selected_track], 2.8)
+	garage_showcase_root.add_child(ring)
+
+	var accent := MeshInstance3D.new()
+	accent.name = "InnerShowroomRing"
+	var inner_torus := TorusMesh.new()
+	inner_torus.inner_radius = 3.55
+	inner_torus.outer_radius = 3.60
+	accent.mesh = inner_torus
+	accent.position.y = -0.435
+	accent.material_override = _emission_material(Color(0.18, 0.48, 0.72), 1.4)
+	garage_showcase_root.add_child(accent)
+
 func _build_garage_panel() -> void:
 	garage_panel = PanelContainer.new()
 	# Use viewport-relative bounds so the garage fits both phone orientations.
@@ -1114,6 +1156,8 @@ func _open_garage() -> void:
 	if race_started or race_finished:
 		return
 	garage_panel.visible = true
+	if garage_showcase_root != null:
+		garage_showcase_root.visible = true
 	car_select_button.visible = false
 	track_select_button.visible = false
 	start_button.visible = false
@@ -1122,6 +1166,8 @@ func _open_garage() -> void:
 
 func _close_garage() -> void:
 	garage_panel.visible = false
+	if garage_showcase_root != null:
+		garage_showcase_root.visible = false
 	car_select_button.visible = true
 	track_select_button.visible = true
 	start_button.visible = true
