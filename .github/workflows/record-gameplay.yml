@@ -29,3 +29,5 @@ jobs:
           path: artifacts/ECHO-SHIFT-gameplay.webm
           if-no-files-found: error
           retention-days: 30
+
+# Trigger fresh 3D render validation after MIME fix.
