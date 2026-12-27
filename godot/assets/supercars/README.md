@@ -10,6 +10,10 @@ The game loader is prepared to use the following supplied GLB models when they a
 
 Copy the GLB files from the user's `supercars.zip` into this folder. Godot 4 imports GLB scenes automatically. The loader keeps the existing procedural car as a fallback until the GLB files are present.
 
+The integration changes the model orientation and vertical placement for the game, and adds runtime wheel-spin and front-wheel steering animation. The original model geometry and textures are otherwise kept intact.
+
 ## Attribution
 
-Models by vinish.dev, from https://vinish.dev/free-3d-models/supercars/, licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Models are included only when their original GLB files are added. No model binaries are stored in this commit.
+"Supercars" by vinish.dev (https://vinish.dev/free-3d-models/supercars/), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Changes made: selected models are integrated into the garage loader; model orientation and placement are adjusted; wheel animation is added.
+
+The model binaries are not included in this repository branch yet. Add the original GLB files before expecting the imported cars to appear in-game.
