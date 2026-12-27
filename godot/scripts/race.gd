@@ -151,12 +151,29 @@ func _save_selected_track() -> void:
 		file.store_string(str(selected_track))
 		file.close()
 
+func _is_track_unlocked(index: int) -> bool:
+	var required_wins := [0, 2, 4, 6, 8]
+	return index >= 0 and index < required_wins.size() and total_wins >= required_wins[index]
+
+func _next_unlocked_track() -> int:
+	for step in range(1, TRACK_NAMES.size() + 1):
+		var candidate := (selected_track + step) % TRACK_NAMES.size()
+		if _is_track_unlocked(candidate):
+			return candidate
+	return selected_track
+
+func _track_button_text() -> String:
+	if _is_track_unlocked(selected_track):
+		return "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
+	var required_wins := [0, 2, 4, 6, 8]
+	return "GESPERRT: " + TRACK_NAMES[selected_track] + " • " + str(required_wins[selected_track]) + " SIEGE"
+
 func _cycle_track() -> void:
 	if race_started or race_finished:
 		return
-	selected_track = (selected_track + 1) % TRACK_NAMES.size()
+	selected_track = _next_unlocked_track()
 	_save_selected_track()
-	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
+	track_select_button.text = _track_button_text()
 	_apply_track_theme()
 	_rebuild_track_scenery()
 
@@ -939,7 +956,7 @@ func _build_hud() -> void:
 	hud.add_child(car_info_label)
 	_refresh_car_info()
 	track_select_button = Button.new()
-	track_select_button.text = "STRECKE: " + TRACK_NAMES[selected_track] + "  ›"
+	track_select_button.text = _track_button_text()
 	track_select_button.position = Vector2(24, 366)
 	track_select_button.custom_minimum_size = Vector2(220, 50)
 	track_select_button.add_theme_font_size_override("font_size", 18)
