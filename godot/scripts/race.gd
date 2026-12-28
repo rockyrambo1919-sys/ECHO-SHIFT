@@ -89,6 +89,7 @@ var garage_nitro_button: Button
 var garage_engine_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var garage_handling_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var garage_nitro_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+var garage_saved_hud_visibility: Dictionary = {}
 var garage_credits := 1200
 const TRACK_NAMES := ["NEON CITY", "DESERT RUN", "FROST CIRCUIT", "COASTAL RUN", "VOLCANO NIGHT"]
 const TRACK_SKY_COLORS := [Color(0.018, 0.025, 0.075), Color(0.12, 0.045, 0.018), Color(0.025, 0.075, 0.13), Color(0.025, 0.16, 0.22), Color(0.075, 0.012, 0.018)]
@@ -1157,7 +1158,7 @@ func _build_garage_panel() -> void:
 	garage_panel.visible = false
 	garage_panel.z_index = 20
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.008, 0.018, 0.038, 0.985)
+	panel_style.bg_color = Color(0.008, 0.018, 0.038, 0.88)
 	panel_style.border_color = Color(0.08, 0.72, 0.95, 0.9)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(16)
@@ -1268,6 +1269,11 @@ func _open_garage() -> void:
 		race_camera.fov = 46.0
 		race_camera.look_at(Vector3(0.0, 0.62, 4.0), Vector3.UP)
 		garage_camera_closeup = true
+	garage_saved_hud_visibility.clear()
+	for hud_child in hud.get_children():
+		if hud_child != garage_panel:
+			garage_saved_hud_visibility[hud_child.get_instance_id()] = hud_child.visible
+			hud_child.visible = false
 	garage_panel.visible = true
 	if garage_showcase_root != null:
 		garage_showcase_root.visible = true
@@ -1284,6 +1290,10 @@ func _close_garage() -> void:
 		race_camera.fov = garage_saved_camera_fov
 		garage_camera_closeup = false
 	garage_panel.visible = false
+	for hud_child in hud.get_children():
+		if hud_child != garage_panel:
+			hud_child.visible = garage_saved_hud_visibility.get(hud_child.get_instance_id(), true)
+	garage_saved_hud_visibility.clear()
 	if garage_showcase_root != null:
 		garage_showcase_root.visible = false
 	car_select_button.visible = true
