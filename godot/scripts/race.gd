@@ -1720,6 +1720,18 @@ func _add_supercar_model(parent: Node3D, index: int) -> bool:
 	_fit_supercar_model(model)
 	return true
 
+func _set_procedural_car_meshes_visible(visible: bool) -> void:
+	if player == null:
+		return
+	for mesh_node in player.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance == null:
+			continue
+		# Keep imported GLB meshes untouched; only toggle the old block-built shell.
+		if car_style_root != null and car_style_root.is_ancestor_of(mesh_instance):
+			continue
+		mesh_instance.visible = visible
+
 func _load_supercar_model(index: int) -> bool:
 	var model_path := _supercar_model_path(index)
 	if not ResourceLoader.exists(model_path):
@@ -1738,6 +1750,7 @@ func _load_supercar_model(index: int) -> bool:
 	# The supplied GLBs face +Z; ECHO SHIFT drives toward -Z.
 	imported_car_model.rotation.y = PI
 	car_style_root.add_child(imported_car_model)
+	_set_procedural_car_meshes_visible(false)
 	_fit_supercar_model(imported_car_model)
 	imported_wheels.clear()
 	imported_front_wheels.clear()
@@ -1811,6 +1824,7 @@ func _animate_imported_wheels(delta: float, steering: float) -> void:
 func _apply_car_appearance() -> void:
 	if car_style_root != null and _load_supercar_model(selected_car):
 		return
+	_set_procedural_car_meshes_visible(true)
 	imported_car_model = null
 	imported_wheels.clear()
 	imported_front_wheels.clear()
