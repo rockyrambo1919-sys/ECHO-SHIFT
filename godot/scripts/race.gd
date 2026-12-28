@@ -949,9 +949,9 @@ func _build_hud() -> void:
 	position_label.text = "POSITION  /  1ST"
 	hud.add_child(position_label)
 	checkpoint_label = Label.new()
-	checkpoint_label.position = Vector2(24, 132)
+	checkpoint_label.position = Vector2(24, 154)
 	checkpoint_label.text = "CHECKPOINT  0 / 3"
-	checkpoint_label.add_theme_font_size_override("font_size", 20)
+	checkpoint_label.add_theme_font_size_override("font_size", 16)
 	hud.add_child(checkpoint_label)
 	countdown_label = Label.new()
 	countdown_label.anchor_left = 0.5
@@ -969,13 +969,14 @@ func _build_hud() -> void:
 	finish_label = Label.new()
 	finish_label.anchor_left = 0.5
 	finish_label.anchor_right = 0.5
-	finish_label.anchor_top = 0.43
-	finish_label.anchor_bottom = 0.68
-	finish_label.offset_left = -280
-	finish_label.offset_right = 280
+	finish_label.anchor_top = 0.22
+	finish_label.anchor_bottom = 0.72
+	finish_label.offset_left = -360
+	finish_label.offset_right = 360
 	finish_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	finish_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	finish_label.add_theme_font_size_override("font_size", 24)
+	finish_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	finish_label.add_theme_font_size_override("font_size", 17)
 	finish_label.text = ""
 	hud.add_child(finish_label)
 	restart_button = Button.new()
@@ -1569,7 +1570,7 @@ func _physics_process(delta: float) -> void:
 		_refresh_car_info()
 		var result_text := "NEUER REKORD!" if new_record else "BESTZEIT: " + _format_race_time(best_time)
 		var car_result_text: String = "NEUE " + CAR_NAMES[selected_car] + "-BESTZEIT!" if car_record else CAR_NAMES[selected_car] + "-BESTZEIT: " + _format_race_time(car_best_times[selected_car])
-		finish_label.text = TRACK_NAMES[selected_track] + "  /  " + CAR_NAMES[selected_car] + "\nZIEL ERREICHT!  /  PLATZ %d\nRENNEN BEENDET\nZEIT: %s\n%s\n%s\nBELOHNUNG: +%d CREDITS  •  KONTO: %d\nKARRIERE-SIEGE: %d\n%s\n%s" % [finish_position, _format_race_time(race_time), result_text, car_result_text, race_reward, garage_credits, total_wins, story_result, unlock_result]
+		finish_label.text = TRACK_NAMES[selected_track] + "  /  " + CAR_NAMES[selected_car] + "\nZIEL ERREICHT!  •  PLATZ %d\nZEIT: %s  •  BELOHNUNG: +%d CREDITS\n%s  •  %s\nKARRIERE-SIEGE: %d\n%s\n%s" % [finish_position, _format_race_time(race_time), race_reward, result_text, car_result_text, total_wins, story_result, unlock_result]
 		finish_label.add_theme_color_override("font_color", Color(0.1, 1.0, 0.85))
 		restart_button.visible = true
 		start_button.visible = false
