@@ -1131,7 +1131,7 @@ func _build_garage_panel() -> void:
 	garage_panel.visible = false
 	garage_panel.z_index = 20
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.012, 0.025, 0.055, 0.96)
+	panel_style.bg_color = Color(0.012, 0.025, 0.055, 0.80)
 	panel_style.border_color = Color(0.08, 0.72, 0.95, 0.9)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(16)
