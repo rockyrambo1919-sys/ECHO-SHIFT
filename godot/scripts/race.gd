@@ -969,7 +969,8 @@ func _build_hud() -> void:
 	countdown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	countdown_label.add_theme_font_size_override("font_size", 76)
 	countdown_label.add_theme_color_override("font_color", Color(0.1, 0.9, 1.0))
-	countdown_label.text = "AUTO WÄHLEN"
+	countdown_label.text = ""
+	countdown_label.visible = false
 	hud.add_child(countdown_label)
 	finish_label = Label.new()
 	finish_label.anchor_left = 0.5
@@ -1015,13 +1016,13 @@ func _build_hud() -> void:
 	car_info_label = Label.new()
 	car_info_label.anchor_left = 1.0
 	car_info_label.anchor_right = 1.0
-	car_info_label.position = Vector2(-300, 120)
-	car_info_label.offset_left = -300
-	car_info_label.offset_top = 120
+	car_info_label.offset_left = -340
+	car_info_label.offset_top = 118
 	car_info_label.offset_right = -24
-	car_info_label.offset_bottom = 280
-	car_info_label.custom_minimum_size = Vector2(276, 160)
-	car_info_label.add_theme_font_size_override("font_size", 17)
+	car_info_label.offset_bottom = 330
+	car_info_label.custom_minimum_size = Vector2(300, 0)
+	car_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	car_info_label.add_theme_font_size_override("font_size", 13 if mobile_controls else 15)
 	car_info_label.add_theme_color_override("font_color", Color(0.72, 0.9, 1.0))
 	hud.add_child(car_info_label)
 	_refresh_car_info()
@@ -1156,7 +1157,7 @@ func _build_garage_panel() -> void:
 	garage_panel.visible = false
 	garage_panel.z_index = 20
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.012, 0.025, 0.055, 0.80)
+	panel_style.bg_color = Color(0.008, 0.018, 0.038, 0.985)
 	panel_style.border_color = Color(0.08, 0.72, 0.95, 0.9)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(16)
@@ -1164,7 +1165,7 @@ func _build_garage_panel() -> void:
 	panel_style.shadow_size = 12
 	garage_panel.add_theme_stylebox_override("panel", panel_style)
 	hud.add_child(garage_panel)
-	var compact: bool = get_viewport().get_visible_rect().size.x < 600.0
+	var compact: bool = mobile_controls or get_viewport().get_visible_rect().size.x < 900.0
 	var margins := MarginContainer.new()
 	margins.add_theme_constant_override("margin_left", 12 if compact else 24)
 	margins.add_theme_constant_override("margin_right", 12 if compact else 24)
@@ -1906,6 +1907,7 @@ func _start_race() -> void:
 	countdown_remaining = 3.0
 	countdown_go_shown = false
 	countdown_label.text = "3"
+	countdown_label.visible = true
 	start_button.visible = false
 
 func _restart_race() -> void:
@@ -1913,7 +1915,8 @@ func _restart_race() -> void:
 	race_started = false
 	countdown_remaining = 0.0
 	countdown_go_shown = false
-	countdown_label.text = "AUTO WÄHLEN"
+	countdown_label.text = ""
+	countdown_label.visible = false
 	start_button.visible = true
 	restart_button.visible = false
 	finish_label.text = ""
