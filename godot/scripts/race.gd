@@ -1260,10 +1260,10 @@ func _open_garage() -> void:
 	if race_started or race_finished:
 		return
 	if race_camera != null and not garage_camera_closeup:
-		garage_saved_camera_position = race_camera.position
-		garage_saved_camera_rotation = race_camera.rotation
+		garage_saved_camera_position = race_camera.global_position
+		garage_saved_camera_rotation = race_camera.global_rotation
 		garage_saved_camera_fov = race_camera.fov
-		race_camera.position = Vector3(0.0, 3.35, 10.8)
+		race_camera.global_position = Vector3(0.0, 3.35, 10.8)
 		race_camera.fov = 46.0
 		race_camera.look_at(Vector3(0.0, 0.62, 4.0), Vector3.UP)
 		garage_camera_closeup = true
@@ -1278,8 +1278,8 @@ func _open_garage() -> void:
 
 func _close_garage() -> void:
 	if race_camera != null and garage_camera_closeup:
-		race_camera.position = garage_saved_camera_position
-		race_camera.rotation = garage_saved_camera_rotation
+		race_camera.global_position = garage_saved_camera_position
+		race_camera.global_rotation = garage_saved_camera_rotation
 		race_camera.fov = garage_saved_camera_fov
 		garage_camera_closeup = false
 	garage_panel.visible = false
