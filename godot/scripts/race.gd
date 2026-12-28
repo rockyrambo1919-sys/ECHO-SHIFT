@@ -76,6 +76,7 @@ var garage_panel: PanelContainer
 var garage_showcase_root: Node3D
 var garage_balance_label: Label
 var garage_vehicle_label: Label
+var garage_car_picker: OptionButton
 var garage_stats_label: Label
 var garage_feedback_label: Label
 var garage_engine_button: Button
@@ -1190,6 +1191,16 @@ func _build_garage_panel() -> void:
 	garage_vehicle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	garage_vehicle_label.add_theme_font_size_override("font_size", 18 if compact else 22)
 	layout.add_child(garage_vehicle_label)
+	garage_car_picker = OptionButton.new()
+	garage_car_picker.custom_minimum_size = Vector2(0, 42 if compact else 46)
+	garage_car_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	garage_car_picker.add_theme_font_size_override("font_size", 15 if compact else 17)
+	for car_index in range(CAR_NAMES.size()):
+		var needed_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12][car_index]
+		var status := "FREI" if total_wins >= needed_wins else "GESPERRT • %d SIEGE" % needed_wins
+		garage_car_picker.add_item("%02d  %s  —  %s" % [car_index + 1, CAR_NAMES[car_index], status], car_index)
+	garage_car_picker.item_selected.connect(_garage_choose_car)
+	layout.add_child(garage_car_picker)
 	garage_stats_label = Label.new()
 	garage_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	garage_stats_label.add_theme_font_size_override("font_size", 14 if compact else 16)
@@ -1262,6 +1273,12 @@ func _close_garage() -> void:
 	start_button.visible = true
 	car_info_label.visible = true
 
+func _garage_choose_car(index: int) -> void:
+	if index < 0 or index >= CAR_NAMES.size():
+		return
+	selected_car = index
+	_refresh_garage_car_selection()
+
 func _garage_next_car() -> void:
 	selected_car = posmod(selected_car + 1, CAR_NAMES.size())
 	_refresh_garage_car_selection()
@@ -1317,6 +1334,8 @@ func _refresh_garage() -> void:
 	var wins_needed: int = maxi(0, required_wins[selected_car] - total_wins)
 	var unlock_text := "FREIGESCHALTET" if _is_car_unlocked(selected_car) else "GESPERRT • NOCH %d SIEGE" % wins_needed
 	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
+	if garage_car_picker != null:
+		garage_car_picker.select(selected_car)
 	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
 	var car_record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
 	var track_record_text := _format_race_time(best_time) if best_time > 0.0 else "--:--.--"
