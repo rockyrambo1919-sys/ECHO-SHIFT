@@ -235,9 +235,12 @@ func _save_story_progress() -> void:
 	story.set_value("campaign", "mission", story_mission)
 	story.save(STORY_FILE)
 
-func _complete_story_mission(finish_position: int) -> String:
+func _complete_story_mission(finish_position: int, finished_track: int) -> String:
 	if story_mission >= STORY_MISSIONS.size():
 		return "KAMPAGNE ABGESCHLOSSEN • FREIES RENNEN"
+	# Each campaign chapter must be completed on its named track.
+	if finished_track != story_mission:
+		return "KAMPAGNEN-MISSION OFFEN • BENÖTIGT: " + TRACK_NAMES[story_mission]
 	if finish_position > 3:
 		return "MISSION NICHT GESCHAFFT • PLATZ 1–3 ERFORDERLICH"
 	var completed: String = STORY_MISSIONS[story_mission]
@@ -1536,7 +1539,7 @@ func _physics_process(delta: float) -> void:
 			if track_select_button != null:
 				track_select_button.text = _track_button_text()
 		var unlock_result := _career_unlock_summary(previous_wins, total_wins)
-		var story_result := _complete_story_mission(finish_position)
+		var story_result := _complete_story_mission(finish_position, selected_track)
 		var race_reward: int = [900, 650, 500, 400, 350, 300][finish_position - 1]
 		garage_credits += race_reward
 		_save_garage_data()
