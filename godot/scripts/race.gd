@@ -102,7 +102,7 @@ const CAR_ACCELERATION := [95.0, 88.0, 112.0, 91.0, 108.0, 96.0, 102.0, 116.0, 9
 const CAR_NITRO_LIMITS := [285.0, 300.0, 275.0, 298.0, 292.0, 305.0, 312.0, 318.0, 290.0]
 const CAR_STEERING := [1.0, 0.88, 1.15, 0.94, 1.12, 0.91, 1.05, 1.08, 0.96]
 const APP_VERSION := "1.2.0"
-const CONTENT_VERSION := "1.1.1"
+const CONTENT_VERSION := "1.2.0"
 const INSTALLED_CONTENT_VERSION_FILE := "user://echo_shift_content_version.txt"
 const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/rockyrambo1919-sys/ECHO-SHIFT/godot-3d-engine/updates/latest.json"
 
