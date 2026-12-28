@@ -1202,8 +1202,7 @@ func _build_garage_panel() -> void:
 	garage_car_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	garage_car_picker.add_theme_font_size_override("font_size", 15 if compact else 17)
 	for car_index in range(CAR_NAMES.size()):
-		var needed_wins: int = [0, 1, 2, 3, 4, 5, 7, 9, 12][car_index]
-		var status := "FREI" if total_wins >= needed_wins else "GESPERRT • %d SIEGE" % needed_wins
+		var status := "FAHRBEREIT"
 		garage_car_picker.add_item("%02d  %s  —  %s" % [car_index + 1, CAR_NAMES[car_index], status], car_index)
 	garage_car_picker.item_selected.connect(_garage_choose_car)
 	layout.add_child(garage_car_picker)
@@ -1358,9 +1357,7 @@ func _refresh_garage() -> void:
 	var handling_cost := 250 + handling * 200
 	var nitro_cost := 250 + nitro_level * 200
 	garage_balance_label.text = "KONTO  /  %d CREDITS" % garage_credits
-	var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
-	var wins_needed: int = maxi(0, required_wins[selected_car] - total_wins)
-	var unlock_text := "FREIGESCHALTET" if _is_car_unlocked(selected_car) else "GESPERRT • NOCH %d SIEGE" % wins_needed
+	var unlock_text := "FAHRBEREIT • SOFORT AUSWÄHLBAR"
 	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
 	if garage_car_picker != null:
 		garage_car_picker.select(selected_car)
@@ -1668,8 +1665,8 @@ func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Materi
 	return node
 
 func _is_car_unlocked(index: int) -> bool:
-	var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
-	return index >= 0 and index < required_wins.size() and total_wins >= required_wins[index]
+	# All imported showroom vehicles are selectable from the start.
+	return index >= 0 and index < CAR_NAMES.size()
 
 func _next_unlocked_car() -> int:
 	for step in range(1, CAR_NAMES.size() + 1):
