@@ -1200,7 +1200,7 @@ func _build_garage_panel() -> void:
 	garage_car_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	garage_car_picker.add_theme_font_size_override("font_size", 15 if compact else 17)
 	for car_index in range(CAR_NAMES.size()):
-		var needed_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12][car_index]
+		var needed_wins: int = [0, 1, 2, 3, 4, 5, 7, 9, 12][car_index]
 		var status := "FREI" if total_wins >= needed_wins else "GESPERRT • %d SIEGE" % needed_wins
 		garage_car_picker.add_item("%02d  %s  —  %s" % [car_index + 1, CAR_NAMES[car_index], status], car_index)
 	garage_car_picker.item_selected.connect(_garage_choose_car)
