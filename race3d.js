@@ -48,8 +48,31 @@ function makeFallback(index){
  for(const x of [-.57,.57]){add(new THREE.BoxGeometry(.27,.09,.055),light,x,.43,-2.27);add(new THREE.BoxGeometry(.34,.09,.055),tail,x,.44,2.23);add(new THREE.BoxGeometry(.12,.13,2.4),darkPaint,x*.95,.31,0);}
  return root;
 }
-async function getCar(i){if(!cache.has(i)){cache.set(i,loader.loadAsync('./assets/cars/'+files[i]).then(g=>g.scene).catch(()=>makeFallback(i)));}return (await cache.get(i)).clone(true);}
-function prepare(root,scale=1){root.scale.setScalar(scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return root;}
+async function getCar(i){
+ if(!cache.has(i)){
+  cache.set(i,loader.loadAsync('./assets/cars/'+files[i]).then(g=>{
+   const root=g.scene;
+   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true;}}}});
+   return root;
+  }).catch(()=>makeFallback(i)));
+ }
+ return (await cache.get(i)).clone(true);
+}
+function prepare(root,scale=1){
+ root.scale.setScalar(scale);
+ // Normalize every imported model around its own footprint so all nine cars sit
+ // on the same garage platform and road plane despite differing source pivots.
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const maxDim=Math.max(size.x,size.y,size.z)||1;
+ const fit=4.35/maxDim;
+ root.scale.multiplyScalar(fit);
+ root.position.x-=center.x*fit;
+ root.position.z-=center.z*fit;
+ root.position.y-=bounds.min.y*fit;
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return root;
+}
 let selected=-1,player=null,rivals=[],busy=false,lastMode='menu',elapsed=0,last=0;
 async function choose(i){selected=i;if(player){scene.remove(player);player=null;}const obj=await getCar(i);player=prepare(obj,.92);player.position.set(0,0,0);scene.add(player);const info=document.getElementById('carInfo');if(info)info.textContent=names[i]+' · 3D HYPERCAR · AWD';document.querySelectorAll('.carpick').forEach((b,j)=>b.style.borderColor=j===i?'#00eaff':'#335277');}
 const garage=document.getElementById('garage');if(garage){garage.innerHTML=names.map((n,i)=>'<button class="carpick" data-car="'+i+'">'+n+'</button>').join('');garage.querySelectorAll('[data-car]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.car;window.ECHO_GAME?.setCar(i);choose(i);}));}
