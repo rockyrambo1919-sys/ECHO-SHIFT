@@ -74,6 +74,10 @@ var car_select_button: Button
 var car_info_label: Label
 var garage_panel: PanelContainer
 var garage_showcase_root: Node3D
+var garage_saved_camera_position := Vector3.ZERO
+var garage_saved_camera_rotation := Vector3.ZERO
+var garage_saved_camera_fov := 84.0
+var garage_camera_closeup := false
 var garage_balance_label: Label
 var garage_vehicle_label: Label
 var garage_car_picker: OptionButton
@@ -1255,6 +1259,14 @@ func _build_garage_panel() -> void:
 func _open_garage() -> void:
 	if race_started or race_finished:
 		return
+	if race_camera != null and not garage_camera_closeup:
+		garage_saved_camera_position = race_camera.position
+		garage_saved_camera_rotation = race_camera.rotation
+		garage_saved_camera_fov = race_camera.fov
+		race_camera.position = Vector3(0.0, 3.35, 10.8)
+		race_camera.fov = 46.0
+		race_camera.look_at(Vector3(0.0, 0.62, 4.0), Vector3.UP)
+		garage_camera_closeup = true
 	garage_panel.visible = true
 	if garage_showcase_root != null:
 		garage_showcase_root.visible = true
@@ -1265,6 +1277,11 @@ func _open_garage() -> void:
 	_refresh_garage()
 
 func _close_garage() -> void:
+	if race_camera != null and garage_camera_closeup:
+		race_camera.position = garage_saved_camera_position
+		race_camera.rotation = garage_saved_camera_rotation
+		race_camera.fov = garage_saved_camera_fov
+		garage_camera_closeup = false
 	garage_panel.visible = false
 	if garage_showcase_root != null:
 		garage_showcase_root.visible = false
