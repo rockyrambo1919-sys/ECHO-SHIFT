@@ -1218,21 +1218,25 @@ func _build_garage_panel() -> void:
 	garage_feedback_label.add_theme_color_override("font_color", Color(0.35, 0.95, 0.78))
 	garage_feedback_label.text = "UPGRADES VERBESSERN DEIN AKTUELLES FAHRZEUG."
 	layout.add_child(garage_feedback_label)
-	var engine_row := HBoxContainer.new()
+	var engine_row := VBoxContainer.new()
+	engine_row.add_theme_constant_override("separation", 6)
 	layout.add_child(engine_row)
 	garage_engine_button = Button.new()
 	garage_engine_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_engine_button.custom_minimum_size.y = 32 if compact else 42
+	garage_engine_button.custom_minimum_size.y = 48 if compact else 54
+	garage_engine_button.add_theme_font_size_override("font_size", 12 if compact else 15)
 	garage_engine_button.pressed.connect(func() -> void: _buy_garage_upgrade("engine"))
 	engine_row.add_child(garage_engine_button)
 	garage_handling_button = Button.new()
 	garage_handling_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_handling_button.custom_minimum_size.y = 32 if compact else 42
+	garage_handling_button.custom_minimum_size.y = 48 if compact else 54
+	garage_handling_button.add_theme_font_size_override("font_size", 12 if compact else 15)
 	garage_handling_button.pressed.connect(func() -> void: _buy_garage_upgrade("handling"))
 	engine_row.add_child(garage_handling_button)
 	garage_nitro_button = Button.new()
 	garage_nitro_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_nitro_button.custom_minimum_size.y = 32 if compact else 42
+	garage_nitro_button.custom_minimum_size.y = 48 if compact else 54
+	garage_nitro_button.add_theme_font_size_override("font_size", 12 if compact else 15)
 	garage_nitro_button.pressed.connect(func() -> void: _buy_garage_upgrade("nitro"))
 	layout.add_child(garage_nitro_button)
 	var actions := HBoxContainer.new()
@@ -1367,7 +1371,7 @@ func _refresh_garage() -> void:
 	garage_stats_label.text = "V-MAX  %d KM/H   •   NITRO-V-MAX  %d KM/H\nBESCHL.  %.0f   •   LENKUNG  %.2f\nMOTOR %d/5   •   FAHRWERK %d/5   •   NITRO %d/5\nAUTO-REKORD: %s   •   STRECKENREKORD: %s" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), _car_acceleration(selected_car), _car_steering(selected_car), engine, handling, nitro_level, car_record_text, track_record_text]
 	garage_engine_button.text = "MOTOR  %d/5\n%s" % [engine, "MAXIMAL" if engine >= 5 else "+7 KM/H • +7%% BESCHL. • %d CREDITS" % engine_cost]
 	garage_handling_button.text = "FAHRWERK  %d/5\n%s" % [handling, "MAXIMAL" if handling >= 5 else "+6%% LENKUNG • %d CREDITS" % handling_cost]
-	garage_nitro_button.text = "NITRO-SYSTEM  %d/5\n%s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "+12 KM/H NITRO • %d CREDITS" % nitro_cost]
+	garage_nitro_button.text = "NITRO  %d/5\n%s" % [nitro_level, "MAXIMAL" if nitro_level >= 5 else "+12 KM/H • %d CREDITS" % nitro_cost]
 	var car_locked := not _is_car_unlocked(selected_car)
 	if car_locked:
 		garage_engine_button.text = "MOTOR  /  GESPERRT"
