@@ -3,7 +3,7 @@ name: ECHO SHIFT Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [godot-3d-engine, android-apk-installer]
+    branches: [godot-3d-engine, android-apk-installer, supercar-loader-integration]
     paths:
       - "godot/**"
       - "android-plugin/**"
