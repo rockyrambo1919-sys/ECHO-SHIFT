@@ -1268,9 +1268,9 @@ func _open_garage() -> void:
 		garage_saved_camera_position = race_camera.global_position
 		garage_saved_camera_rotation = race_camera.global_rotation
 		garage_saved_camera_fov = race_camera.fov
-		race_camera.global_position = Vector3(0.0, 3.35, 10.8)
-		race_camera.fov = 46.0
-		race_camera.look_at(Vector3(0.0, 0.62, 4.0), Vector3.UP)
+		race_camera.global_position = Vector3(0.0, 3.15, 9.4)
+		race_camera.fov = 42.0
+		race_camera.look_at(Vector3(0.0, 0.58, 4.0), Vector3.UP)
 		garage_camera_closeup = true
 	garage_saved_hud_visibility.clear()
 	for hud_child in hud.get_children():
@@ -1796,7 +1796,7 @@ func _fit_supercar_model(model: Node3D) -> void:
 	if footprint <= 0.001:
 		push_warning("Imported supercar has invalid dimensions: " + model.name)
 		return
-	var fit_scale := 4.8 / footprint
+	var fit_scale := 5.4 / footprint
 	model.scale = model.scale * fit_scale
 	model.position = Vector3(
 		-combined_bounds.get_center().x * fit_scale,
