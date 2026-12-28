@@ -1832,6 +1832,9 @@ func _refresh_car_info() -> void:
 func _start_race() -> void:
 	if race_started or race_finished:
 		return
+	if not _is_car_unlocked(selected_car):
+		update_status.text = "GESPERRT: " + CAR_NAMES[selected_car] + " • KARRIERE-SIEGE ERFORDERLICH"
+		return
 	race_started = true
 	countdown_remaining = 3.0
 	countdown_go_shown = false
