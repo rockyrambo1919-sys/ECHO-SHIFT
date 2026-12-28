@@ -1704,9 +1704,9 @@ func _add_supercar_model(parent: Node3D, index: int) -> bool:
 		push_warning("Rival supercar root is not Node3D: " + model_path)
 		return false
 	model.name = "ImportedRivalSupercar"
-	model.position.y = -0.65
 	model.rotation.y = PI
 	parent.add_child(model)
+	_fit_supercar_model(model)
 	return true
 
 func _load_supercar_model(index: int) -> bool:
@@ -1724,11 +1724,10 @@ func _load_supercar_model(index: int) -> bool:
 		push_warning("Supercar scene root is not Node3D: " + model_path)
 		return false
 	imported_car_model.name = "ImportedSupercar"
-	# The supplied GLBs use a ground-level origin; the player pivot is raised 0.65 m.
-	imported_car_model.position.y = -0.65
 	# The supplied GLBs face +Z; ECHO SHIFT drives toward -Z.
 	imported_car_model.rotation.y = PI
 	car_style_root.add_child(imported_car_model)
+	_fit_supercar_model(imported_car_model)
 	imported_wheels.clear()
 	imported_front_wheels.clear()
 	imported_wheel_base_y.clear()
@@ -1747,6 +1746,38 @@ func _load_supercar_model(index: int) -> bool:
 	if imported_wheels.size() != 4:
 		push_warning("Supercar model has %d/4 named wheel nodes: %s" % [imported_wheels.size(), model_path])
 	return true
+
+func _fit_supercar_model(model: Node3D) -> void:
+	# Normalize imported GLBs to a consistent real-world footprint. Creator
+	# assets can have very different unit scales, which previously made some
+	# cars look tiny beside the fallback vehicle and showroom platform.
+	var combined_bounds := AABB()
+	var has_bounds := false
+	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		var relative_transform := model.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * relative_transform
+		if not has_bounds:
+			combined_bounds = mesh_bounds
+			has_bounds = true
+		else:
+			combined_bounds = combined_bounds.merge(mesh_bounds)
+	if not has_bounds:
+		push_warning("Imported supercar has no mesh bounds: " + model.name)
+		return
+	var footprint := maxf(combined_bounds.size.x, combined_bounds.size.z)
+	if footprint <= 0.001:
+		push_warning("Imported supercar has invalid dimensions: " + model.name)
+		return
+	var fit_scale := 4.8 / footprint
+	model.scale = model.scale * fit_scale
+	model.position = Vector3(
+		-combined_bounds.get_center().x * fit_scale,
+		-0.65 - combined_bounds.position.y * fit_scale,
+		-combined_bounds.get_center().z * fit_scale
+	)
 
 func _find_model_node(root: Node, target_name: String) -> Node3D:
 	if root.name == target_name and root is Node3D:
