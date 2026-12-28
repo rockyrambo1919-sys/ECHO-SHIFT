@@ -1147,10 +1147,10 @@ func _build_garage_showcase() -> void:
 func _build_garage_panel() -> void:
 	garage_panel = PanelContainer.new()
 	# Use viewport-relative bounds so the garage fits both phone orientations.
-	garage_panel.anchor_left = 0.04
-	garage_panel.anchor_top = 0.06
-	garage_panel.anchor_right = 0.96
-	garage_panel.anchor_bottom = 0.94
+	garage_panel.anchor_left = 0.035
+	garage_panel.anchor_top = 0.54
+	garage_panel.anchor_right = 0.965
+	garage_panel.anchor_bottom = 0.975
 	garage_panel.offset_left = 0
 	garage_panel.offset_top = 0
 	garage_panel.offset_right = 0
@@ -1158,7 +1158,7 @@ func _build_garage_panel() -> void:
 	garage_panel.visible = false
 	garage_panel.z_index = 20
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.008, 0.018, 0.038, 0.88)
+	panel_style.bg_color = Color(0.008, 0.018, 0.038, 0.76)
 	panel_style.border_color = Color(0.08, 0.72, 0.95, 0.9)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(16)
@@ -1170,20 +1170,20 @@ func _build_garage_panel() -> void:
 	var margins := MarginContainer.new()
 	margins.add_theme_constant_override("margin_left", 12 if compact else 24)
 	margins.add_theme_constant_override("margin_right", 12 if compact else 24)
-	margins.add_theme_constant_override("margin_top", 10 if compact else 20)
-	margins.add_theme_constant_override("margin_bottom", 10 if compact else 20)
+	margins.add_theme_constant_override("margin_top", 4 if compact else 10)
+	margins.add_theme_constant_override("margin_bottom", 4 if compact else 10)
 	garage_panel.add_child(margins)
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 6 if compact else 10)
+	layout.add_theme_constant_override("separation", 2 if compact else 6)
 	margins.add_child(layout)
 	var heading := Label.new()
-	heading.text = "ECHO SHIFT  /  FAHRZEUG-GARAGE"
+	heading.text = "ECHO SHIFT  /  SUPERCAR SHOWROOM"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 19 if compact else 24)
+	heading.add_theme_font_size_override("font_size", 15 if compact else 21)
 	heading.add_theme_color_override("font_color", Color(0.25, 0.88, 1.0))
 	layout.add_child(heading)
 	var showroom_caption := Label.new()
-	showroom_caption.text = "SHOWROOM  /  WÄHLE DEINEN RENNWAGEN UND RÜSTE IHN AUF"
+	showroom_caption.text = "FAHRZEUG WÄHLEN  •  UPGRADES"
 	showroom_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	showroom_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	showroom_caption.add_theme_font_size_override("font_size", 10 if compact else 12)
@@ -1191,14 +1191,14 @@ func _build_garage_panel() -> void:
 	layout.add_child(showroom_caption)
 	garage_balance_label = Label.new()
 	garage_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	garage_balance_label.add_theme_font_size_override("font_size", 16 if compact else 19)
+	garage_balance_label.add_theme_font_size_override("font_size", 12 if compact else 16)
 	layout.add_child(garage_balance_label)
 	garage_vehicle_label = Label.new()
 	garage_vehicle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	garage_vehicle_label.add_theme_font_size_override("font_size", 18 if compact else 22)
+	garage_vehicle_label.add_theme_font_size_override("font_size", 14 if compact else 19)
 	layout.add_child(garage_vehicle_label)
 	garage_car_picker = OptionButton.new()
-	garage_car_picker.custom_minimum_size = Vector2(0, 42 if compact else 46)
+	garage_car_picker.custom_minimum_size = Vector2(0, 34 if compact else 42)
 	garage_car_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	garage_car_picker.add_theme_font_size_override("font_size", 15 if compact else 17)
 	for car_index in range(CAR_NAMES.size()):
@@ -1209,13 +1209,13 @@ func _build_garage_panel() -> void:
 	layout.add_child(garage_car_picker)
 	garage_stats_label = Label.new()
 	garage_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	garage_stats_label.add_theme_font_size_override("font_size", 14 if compact else 16)
+	garage_stats_label.add_theme_font_size_override("font_size", 11 if compact else 14)
 	garage_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(garage_stats_label)
 	garage_feedback_label = Label.new()
 	garage_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	garage_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	garage_feedback_label.add_theme_font_size_override("font_size", 12 if compact else 14)
+	garage_feedback_label.add_theme_font_size_override("font_size", 10 if compact else 12)
 	garage_feedback_label.add_theme_color_override("font_color", Color(0.35, 0.95, 0.78))
 	garage_feedback_label.text = "UPGRADES VERBESSERN DEIN AKTUELLES FAHRZEUG."
 	layout.add_child(garage_feedback_label)
@@ -1223,17 +1223,17 @@ func _build_garage_panel() -> void:
 	layout.add_child(engine_row)
 	garage_engine_button = Button.new()
 	garage_engine_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_engine_button.custom_minimum_size.y = 44 if compact else 48
+	garage_engine_button.custom_minimum_size.y = 32 if compact else 42
 	garage_engine_button.pressed.connect(func() -> void: _buy_garage_upgrade("engine"))
 	engine_row.add_child(garage_engine_button)
 	garage_handling_button = Button.new()
 	garage_handling_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_handling_button.custom_minimum_size.y = 44 if compact else 48
+	garage_handling_button.custom_minimum_size.y = 32 if compact else 42
 	garage_handling_button.pressed.connect(func() -> void: _buy_garage_upgrade("handling"))
 	engine_row.add_child(garage_handling_button)
 	garage_nitro_button = Button.new()
 	garage_nitro_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_nitro_button.custom_minimum_size.y = 44 if compact else 48
+	garage_nitro_button.custom_minimum_size.y = 32 if compact else 42
 	garage_nitro_button.pressed.connect(func() -> void: _buy_garage_upgrade("nitro"))
 	layout.add_child(garage_nitro_button)
 	var actions := HBoxContainer.new()
@@ -1241,19 +1241,19 @@ func _build_garage_panel() -> void:
 	var previous_car := Button.new()
 	previous_car.text = "‹ ZURÜCK"
 	previous_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	previous_car.custom_minimum_size.y = 46 if compact else 52
+	previous_car.custom_minimum_size.y = 34 if compact else 44
 	previous_car.pressed.connect(_garage_previous_car)
 	actions.add_child(previous_car)
 	var next_car := Button.new()
 	next_car.text = "NÄCHSTES AUTO  ›"
 	next_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	next_car.custom_minimum_size.y = 46 if compact else 52
+	next_car.custom_minimum_size.y = 34 if compact else 44
 	next_car.pressed.connect(_garage_next_car)
 	actions.add_child(next_car)
 	var close := Button.new()
 	close.text = "ZURÜCK"
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	close.custom_minimum_size.y = 46 if compact else 52
+	close.custom_minimum_size.y = 34 if compact else 44
 	close.pressed.connect(_close_garage)
 	actions.add_child(close)
 	_refresh_garage()
