@@ -240,7 +240,7 @@ func _complete_story_mission(finish_position: int) -> String:
 		return "KAMPAGNE ABGESCHLOSSEN • FREIES RENNEN"
 	if finish_position > 3:
 		return "MISSION NICHT GESCHAFFT • PLATZ 1–3 ERFORDERLICH"
-	var completed := STORY_MISSIONS[story_mission]
+	var completed: String = STORY_MISSIONS[story_mission]
 	story_mission += 1
 	_save_story_progress()
 	if story_mission >= STORY_MISSIONS.size():
@@ -1807,7 +1807,7 @@ func _refresh_car_info() -> void:
 		"SUPER SALOON • VIERTÜRIGE PERFORMANCE"
 	]
 	var record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
-	var campaign_text := STORY_MISSIONS[story_mission] if story_mission < STORY_MISSIONS.size() else "KAMPAGNE ABGESCHLOSSEN • FREIES RENNEN"
+	var campaign_text: String = STORY_MISSIONS[story_mission] if story_mission < STORY_MISSIONS.size() else "KAMPAGNE ABGESCHLOSSEN • FREIES RENNEN"
 	car_info_label.text = "KARRIERE  /  " + campaign_text + "\\nGARAGE  /  " + CAR_NAMES[selected_car] + "\n" + descriptions[selected_car] + "\nV-MAX: %d KM/H  •  NITRO: %d KM/H\nBESCHL.: %.0f  •  LENKUNG: %.2f\nMOTOR %d/5  •  FAHRWERK %d/5  •  NITRO %d/5\nCREDITS: %d  •  BESTZEIT: %s\nKARRIERE-SIEGE: %d" % [int(_car_top_speed(selected_car)), int(_car_nitro_limit(selected_car)), _car_acceleration(selected_car), _car_steering(selected_car), garage_engine_levels[selected_car], garage_handling_levels[selected_car], garage_nitro_levels[selected_car], garage_credits, record_text, total_wins]
 
 func _start_race() -> void:
