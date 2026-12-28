@@ -1263,15 +1263,11 @@ func _close_garage() -> void:
 	car_info_label.visible = true
 
 func _garage_next_car() -> void:
-	selected_car = _next_unlocked_car()
+	selected_car = posmod(selected_car + 1, CAR_NAMES.size())
 	_refresh_garage_car_selection()
 
 func _garage_previous_car() -> void:
-	for step in range(1, CAR_NAMES.size() + 1):
-		var candidate := posmod(selected_car - step, CAR_NAMES.size())
-		if _is_car_unlocked(candidate):
-			selected_car = candidate
-			break
+	selected_car = posmod(selected_car - 1, CAR_NAMES.size())
 	_refresh_garage_car_selection()
 
 func _refresh_garage_car_selection() -> void:
@@ -1638,7 +1634,7 @@ func _next_unlocked_car() -> int:
 func _cycle_car() -> void:
 	if race_started or race_finished:
 		return
-	selected_car = _next_unlocked_car()
+	selected_car = posmod(selected_car + 1, CAR_NAMES.size())
 	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	_apply_car_appearance()
