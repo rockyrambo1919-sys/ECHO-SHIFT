@@ -1117,6 +1117,25 @@ func _build_garage_showcase() -> void:
 	accent.material_override = _emission_material(Color(0.18, 0.48, 0.72), 1.4)
 	garage_showcase_root.add_child(accent)
 
+	# Soft colored showroom lighting keeps the imported body readable behind the UI.
+	var key_light := OmniLight3D.new()
+	key_light.name = "CyanShowroomKeyLight"
+	key_light.position = Vector3(-3.2, 3.4, -1.8)
+	key_light.light_color = Color(0.18, 0.78, 1.0)
+	key_light.light_energy = 2.2
+	key_light.omni_range = 12.0
+	key_light.shadow_enabled = false
+	garage_showcase_root.add_child(key_light)
+
+	var rim_light := OmniLight3D.new()
+	rim_light.name = "VioletShowroomRimLight"
+	rim_light.position = Vector3(3.0, 2.8, 1.6)
+	rim_light.light_color = Color(0.48, 0.28, 1.0)
+	rim_light.light_energy = 1.7
+	rim_light.omni_range = 10.0
+	rim_light.shadow_enabled = false
+	garage_showcase_root.add_child(rim_light)
+
 func _build_garage_panel() -> void:
 	garage_panel = PanelContainer.new()
 	# Use viewport-relative bounds so the garage fits both phone orientations.
