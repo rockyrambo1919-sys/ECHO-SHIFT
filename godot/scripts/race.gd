@@ -1312,6 +1312,7 @@ func _garage_choose_car(index: int) -> void:
 	if not _is_car_unlocked(index):
 		var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
 		garage_feedback_label.text = "GESPERRT: %s • NOCH %d SIEGE" % [CAR_NAMES[index], required_wins[index] - total_wins]
+		_refresh_garage()
 		return
 	selected_car = index
 	_refresh_garage_car_selection()
