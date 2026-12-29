@@ -16,6 +16,7 @@ const GARAGE_FILE := "user://echo_shift_garage.cfg"
 var player: CharacterBody3D
 var car_style_root: Node3D
 var imported_car_model: Node3D
+var selected_model_loaded := false
 var imported_wheels: Array[Node3D] = []
 var imported_front_wheels: Array[Node3D] = []
 var imported_wheel_base_y: Array[float] = []
@@ -1372,7 +1373,8 @@ func _refresh_garage() -> void:
 	var unlock_text := "FREIGESCHALTET"
 	if not _is_car_unlocked(selected_car):
 		unlock_text = "GESPERRT • BENÖTIGT %d SIEGE" % required_wins[selected_car]
-	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
+	var model_status := "3D-MODELL GELADEN" if selected_model_loaded else "3D-MODELL FEHLT • FALLBACK AKTIV"
+	garage_vehicle_label.text = "%s   •   %d / %d\n%s\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text, model_status]
 	if garage_car_picker != null:
 		garage_car_picker.select(selected_car)
 	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
@@ -1752,7 +1754,9 @@ func _set_procedural_car_meshes_visible(visible: bool) -> void:
 
 func _load_supercar_model(index: int) -> bool:
 	var model_path := _supercar_model_path(index)
+	selected_model_loaded = false
 	if not ResourceLoader.exists(model_path):
+		push_warning("Garage 3D model missing; using fallback: " + model_path)
 		return false
 	var packed_model := load(model_path) as PackedScene
 	if packed_model == null:
@@ -1787,6 +1791,7 @@ func _load_supercar_model(index: int) -> bool:
 				imported_front_wheels.append(wheel)
 	if imported_wheels.size() != 4:
 		push_warning("Supercar model has %d/4 named wheel nodes: %s" % [imported_wheels.size(), model_path])
+	selected_model_loaded = true
 	return true
 
 func _fit_supercar_model(model: Node3D) -> void:
@@ -1844,6 +1849,7 @@ func _apply_car_appearance() -> void:
 		return
 	_set_procedural_car_meshes_visible(true)
 	imported_car_model = null
+	selected_model_loaded = false
 	imported_wheels.clear()
 	imported_front_wheels.clear()
 	imported_wheel_base_y.clear()
