@@ -1,0 +1,61 @@
+{
+  "source": "supercars.zip",
+  "license": "CC BY 4.0",
+  "attribution": "Supercars by vinish.dev (https://vinish.dev/free-3d-models/supercars/), CC BY 4.0",
+  "models": [
+    {
+      "file": "wedge-supercar.glb",
+      "name": "Wedge Supercar",
+      "triangles": 130450,
+      "garage_slot": 8
+    },
+    {
+      "file": "gt-race-supercar.glb",
+      "name": "GT Race Supercar",
+      "triangles": 127209,
+      "garage_slot": 1
+    },
+    {
+      "file": "electric-hypercar.glb",
+      "name": "Electric Hypercar",
+      "triangles": 131880,
+      "garage_slot": 3
+    },
+    {
+      "file": "electric-super-gt.glb",
+      "name": "Electric Super GT",
+      "triangles": 124867,
+      "garage_slot": 5
+    },
+    {
+      "file": "v12-grand-tourer.glb",
+      "name": "V12 Grand Tourer",
+      "triangles": 131056,
+      "garage_slot": 4
+    },
+    {
+      "file": "front-engine-track-supercar.glb",
+      "name": "Front-Engine Track Supercar",
+      "triangles": 130987,
+      "garage_slot": 7
+    },
+    {
+      "file": "american-v8-supercar.glb",
+      "name": "American V8 Supercar",
+      "triangles": 143721,
+      "garage_slot": 6
+    },
+    {
+      "file": "four-door-super-saloon.glb",
+      "name": "Four-Door Super Saloon",
+      "triangles": 143049,
+      "garage_slot": 9
+    },
+    {
+      "file": "super-suv.glb",
+      "name": "Super SUV (Ruby Red)",
+      "triangles": 152451,
+      "garage_slot": 2
+    }
+  ]
+}

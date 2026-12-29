@@ -3,7 +3,7 @@ name: ECHO SHIFT Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [godot-3d-engine, android-apk-installer]
+    branches: [godot-3d-engine, android-apk-installer, supercar-loader-integration]
     paths:
       - "godot/**"
       - "android-plugin/**"
@@ -111,8 +111,58 @@ jobs:
           rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images" "$ANDROID_HOME/sources" "$ANDROID_HOME/ndk"
           rm -rf /root/.cache/*
           df -h
-      - name: Import project
-        run: godot --headless --editor --path godot --quit
+      - name: Fetch and verify licensed supercar models
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL_ZIP=/tmp/echo-shift-supercars.zip
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://vinish-models.pages.dev/supercars/supercars.zip \
+            --output "$MODEL_ZIP"
+          echo "f1d7ad9e042fb7cda97672bbcfe23321e73b6c3e1c55086c33ed7fb228c9a012  $MODEL_ZIP" | sha256sum --check
+          mkdir -p godot/assets/supercars
+          unzip -o "$MODEL_ZIP" 'supercars/*.glb' 'supercars/LICENSE.txt' 'supercars/CREDITS.txt' 'supercars/README.txt' -d /tmp/echo-shift-models
+          # Stage all nine verified vehicles now connected to the garage selector.
+          for model in \
+            gt-race-supercar.glb \
+            super-suv.glb \
+            electric-hypercar.glb \
+            v12-grand-tourer.glb \
+            electric-super-gt.glb \
+            american-v8-supercar.glb \
+            front-engine-track-supercar.glb \
+            wedge-supercar.glb \
+            four-door-super-saloon.glb; do
+            cp "/tmp/echo-shift-models/supercars/$model" godot/assets/supercars/
+            test -s "godot/assets/supercars/$model"
+          done
+          cp /tmp/echo-shift-models/supercars/LICENSE.txt /tmp/echo-shift-models/supercars/CREDITS.txt godot/assets/supercars/
+          test "$(find godot/assets/supercars -maxdepth 1 -name '*.glb' | wc -l)" -eq 9
+          echo "Verified and staged all nine GLB vehicle models."
+      - name: Import project without Android export editor plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_FILE="godot/project.godot"
+          cp "$PROJECT_FILE" /tmp/echo-project.godot.original
+          restore_project() { cp /tmp/echo-project.godot.original "$PROJECT_FILE"; }
+          trap restore_project EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("godot/project.godot")
+          s = p.read_text()
+          old = 'enabled=PackedStringArray("res://addons/EchoShiftInstaller/plugin.cfg")'
+          if old not in s:
+              raise SystemExit("Expected Android export plugin setting not found")
+          p.write_text(s.replace(old, 'enabled=PackedStringArray()', 1))
+          PY
+          godot --headless --editor --path godot --quit
+      - name: Validate all nine imported supercar models
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path godot --script res://scripts/validate_supercars.gd 2>&1 | tee /tmp/supercar-validation.log
+          grep -Fq "SUPERCAR_VALIDATION_PASSED: all 9 imported garage models contain renderable meshes." /tmp/supercar-validation.log
       - name: Run main scene startup test
         shell: bash
         run: |
@@ -195,7 +245,6 @@ jobs:
 
   android-apk-validation:
     needs: build-android
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     steps:
       - name: Download APK
