@@ -157,6 +157,12 @@ jobs:
           p.write_text(s.replace(old, 'enabled=PackedStringArray()', 1))
           PY
           godot --headless --editor --path godot --quit
+      - name: Validate all nine imported supercar models
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path godot --script res://scripts/validate_supercars.gd 2>&1 | tee /tmp/supercar-validation.log
+          grep -Fq "SUPERCAR_VALIDATION_PASSED: all 9 imported garage models contain renderable meshes." /tmp/supercar-validation.log
       - name: Run main scene startup test
         shell: bash
         run: |
