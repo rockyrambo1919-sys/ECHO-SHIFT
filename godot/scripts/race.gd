@@ -136,11 +136,13 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _load_selected_car() -> void:
-	if not FileAccess.file_exists(SELECTED_CAR_FILE):
-		return
-	var file := FileAccess.open(SELECTED_CAR_FILE, FileAccess.READ)
-	if file != null:
-		selected_car = clampi(file.get_as_text().strip_edges().to_int(), 0, CAR_NAMES.size() - 1)
+	if FileAccess.file_exists(SELECTED_CAR_FILE):
+		var file := FileAccess.open(SELECTED_CAR_FILE, FileAccess.READ)
+		if file != null:
+			selected_car = clampi(file.get_as_text().strip_edges().to_int(), 0, CAR_NAMES.size() - 1)
+	if not _is_car_unlocked(selected_car):
+		selected_car = 0
+		_save_selected_car()
 
 func _save_selected_car() -> void:
 	var file := FileAccess.open(SELECTED_CAR_FILE, FileAccess.WRITE)
@@ -1307,15 +1309,19 @@ func _close_garage() -> void:
 func _garage_choose_car(index: int) -> void:
 	if index < 0 or index >= CAR_NAMES.size():
 		return
+	if not _is_car_unlocked(index):
+		var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
+		garage_feedback_label.text = "GESPERRT: %s • NOCH %d SIEGE" % [CAR_NAMES[index], required_wins[index] - total_wins]
+		return
 	selected_car = index
 	_refresh_garage_car_selection()
 
 func _garage_next_car() -> void:
-	selected_car = posmod(selected_car + 1, CAR_NAMES.size())
+	selected_car = _next_unlocked_car()
 	_refresh_garage_car_selection()
 
 func _garage_previous_car() -> void:
-	selected_car = posmod(selected_car - 1, CAR_NAMES.size())
+	selected_car = _previous_unlocked_car()
 	_refresh_garage_car_selection()
 
 func _refresh_garage_car_selection() -> void:
@@ -1361,7 +1367,10 @@ func _refresh_garage() -> void:
 	var handling_cost := 250 + handling * 200
 	var nitro_cost := 250 + nitro_level * 200
 	garage_balance_label.text = "KONTO  /  %d CREDITS" % garage_credits
-	var unlock_text := "FAHRBEREIT • SOFORT AUSWÄHLBAR"
+	var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
+	var unlock_text := "FREIGESCHALTET"
+	if not _is_car_unlocked(selected_car):
+		unlock_text = "GESPERRT • BENÖTIGT %d SIEGE" % required_wins[selected_car]
 	garage_vehicle_label.text = "%s   •   %d / %d\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text]
 	if garage_car_picker != null:
 		garage_car_picker.select(selected_car)
@@ -1669,8 +1678,8 @@ func _box_at(parent: Node3D,label: String,size: Vector3,pos: Vector3,mat: Materi
 	return node
 
 func _is_car_unlocked(index: int) -> bool:
-	# All imported showroom vehicles are selectable from the start.
-	return index >= 0 and index < CAR_NAMES.size()
+	var required_wins := [0, 1, 2, 3, 4, 5, 7, 9, 12]
+	return index >= 0 and index < required_wins.size() and total_wins >= required_wins[index]
 
 func _next_unlocked_car() -> int:
 	for step in range(1, CAR_NAMES.size() + 1):
@@ -1679,10 +1688,17 @@ func _next_unlocked_car() -> int:
 			return candidate
 	return selected_car
 
+func _previous_unlocked_car() -> int:
+	for step in range(1, CAR_NAMES.size() + 1):
+		var candidate := posmod(selected_car - step, CAR_NAMES.size())
+		if _is_car_unlocked(candidate):
+			return candidate
+	return selected_car
+
 func _cycle_car() -> void:
 	if race_started or race_finished:
 		return
-	selected_car = posmod(selected_car + 1, CAR_NAMES.size())
+	selected_car = _next_unlocked_car()
 	_save_selected_car()
 	car_select_button.text = "AUTO: " + CAR_NAMES[selected_car] + "  ›"
 	_apply_car_appearance()
