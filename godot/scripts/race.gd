@@ -1740,7 +1740,10 @@ func _add_supercar_model(parent: Node3D, index: int) -> bool:
 	model.name = "ImportedRivalSupercar"
 	model.rotation.y = PI
 	parent.add_child(model)
-	_fit_supercar_model(model)
+	if not _fit_supercar_model(model):
+		model.queue_free()
+		push_warning("Rival supercar has invalid mesh bounds: " + model_path)
+		return false
 	return true
 
 func _set_procedural_car_meshes_visible(visible: bool) -> void:
@@ -1775,8 +1778,12 @@ func _load_supercar_model(index: int) -> bool:
 	# The supplied GLBs face +Z; ECHO SHIFT drives toward -Z.
 	imported_car_model.rotation.y = PI
 	car_style_root.add_child(imported_car_model)
+	if not _fit_supercar_model(imported_car_model):
+		push_warning("Supercar model has invalid mesh bounds; using fallback: " + model_path)
+		imported_car_model.queue_free()
+		imported_car_model = null
+		return false
 	_set_procedural_car_meshes_visible(false)
-	_fit_supercar_model(imported_car_model)
 	imported_wheels.clear()
 	imported_front_wheels.clear()
 	imported_wheel_base_y.clear()
@@ -1797,7 +1804,7 @@ func _load_supercar_model(index: int) -> bool:
 	selected_model_loaded = true
 	return true
 
-func _fit_supercar_model(model: Node3D) -> void:
+func _fit_supercar_model(model: Node3D) -> bool:
 	# Normalize imported GLBs to a consistent real-world footprint. Creator
 	# assets can have very different unit scales, which previously made some
 	# cars look tiny beside the fallback vehicle and showroom platform.
@@ -1816,11 +1823,12 @@ func _fit_supercar_model(model: Node3D) -> void:
 			combined_bounds = combined_bounds.merge(mesh_bounds)
 	if not has_bounds:
 		push_warning("Imported supercar has no mesh bounds: " + model.name)
-		return
+		return false
 	var footprint := maxf(combined_bounds.size.x, combined_bounds.size.z)
-	if footprint <= 0.001:
+	var model_height := combined_bounds.size.y
+	if not is_finite(footprint) or not is_finite(model_height) or footprint <= 0.001 or model_height <= 0.001:
 		push_warning("Imported supercar has invalid dimensions: " + model.name)
-		return
+		return false
 	var fit_scale := 5.4 / footprint
 	model.scale = model.scale * fit_scale
 	model.position = Vector3(
@@ -1828,6 +1836,7 @@ func _fit_supercar_model(model: Node3D) -> void:
 		-0.65 - combined_bounds.position.y * fit_scale,
 		-combined_bounds.get_center().z * fit_scale
 	)
+	return true
 
 func _find_model_node(root: Node, target_name: String) -> Node3D:
 	if root.name == target_name and root is Node3D:
