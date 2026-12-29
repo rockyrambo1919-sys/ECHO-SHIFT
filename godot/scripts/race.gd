@@ -1205,7 +1205,7 @@ func _build_garage_panel() -> void:
 	garage_car_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	garage_car_picker.add_theme_font_size_override("font_size", 15 if compact else 17)
 	for car_index in range(CAR_NAMES.size()):
-		var status := "FAHRBEREIT"
+		var status := "FREI" if _is_car_unlocked(car_index) else "GESPERRT"
 		garage_car_picker.add_item("%02d  %s  —  %s" % [car_index + 1, CAR_NAMES[car_index], status], car_index)
 	garage_car_picker.item_selected.connect(_garage_choose_car)
 	layout.add_child(garage_car_picker)
@@ -1376,6 +1376,9 @@ func _refresh_garage() -> void:
 	var model_status := "3D-MODELL GELADEN" if selected_model_loaded else "3D-MODELL FEHLT • FALLBACK AKTIV"
 	garage_vehicle_label.text = "%s   •   %d / %d\n%s\n%s" % [CAR_NAMES[selected_car], selected_car + 1, CAR_NAMES.size(), unlock_text, model_status]
 	if garage_car_picker != null:
+		for car_index in range(CAR_NAMES.size()):
+			var picker_status := "FREI" if _is_car_unlocked(car_index) else "GESPERRT • %d SIEGE" % required_wins[car_index]
+			garage_car_picker.set_item_text(car_index, "%02d  %s  —  %s" % [car_index + 1, CAR_NAMES[car_index], picker_status])
 		garage_car_picker.select(selected_car)
 	garage_vehicle_label.add_theme_color_override("font_color", CAR_COLORS[selected_car])
 	var car_record_text := _format_race_time(car_best_times[selected_car]) if car_best_times[selected_car] > 0.0 else "--:--.--"
