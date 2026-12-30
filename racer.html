@@ -7,7 +7,7 @@
 #menu{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#101d42dd,#030611f5);padding:22px;text-align:center}#panel{width:min(540px,100%);max-height:92%;overflow:auto}h1{font-size:clamp(48px,12vw,84px);line-height:.83;letter-spacing:5px;margin:12px 0;color:#fff;text-shadow:0 0 16px #00eaff,0 0 42px #9a35ff}.eyebrow{font-size:11px;letter-spacing:6px;color:#ff50df;font-weight:900}p{color:#b6c9e8;line-height:1.5;font-size:13px}button{border:1px solid #00eaff;background:#081c31;color:#f5fcff;padding:13px 18px;font-weight:900;letter-spacing:2px;border-radius:4px;box-shadow:0 0 16px #00cfff55;pointer-events:auto;margin:5px}button:active{transform:scale(.97);background:#123d56}#start{font-size:17px;padding:16px 38px;background:linear-gradient(100deg,#07506b,#3a1c66);margin-top:12px}#garage{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}.carpick{border:1px solid #335277;padding:9px 12px;background:#0a1228;font-size:11px}#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}#controls button{pointer-events:auto;margin:0;min-width:58px;height:58px;border-radius:50%;background:#07162dcc;backdrop-filter:blur(8px);font-size:12px;padding:6px}#controls .boost{border-color:#ff45df;color:#ffb8f1;min-width:76px;border-radius:16px}#pause{pointer-events:auto;margin:0;padding:8px 11px;font-size:10px}#toast{position:absolute;top:34%;width:100%;text-align:center;font-weight:1000;font-size:clamp(22px,5vw,38px);letter-spacing:5px;color:#fff;text-shadow:0 0 22px #ff39df;opacity:0;pointer-events:none}.hidden{display:none!important}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="echo3d"></canvas><div id="hud"><div><div class="small">ECHO SHIFT / RACE</div><div class="big"><span id="speed">000</span><small> KM/H</small></div><div class="small">POSITION <b id="pos">4/4</b><br>DISTANZ <b id="distance">0.0</b> KM</div></div><div id="right"><button id="pause">Ⅱ PAUSE</button><div class="big" id="lap">01 / 03</div><div class="small">BESTZEIT <b id="best">--:--</b><br>◆ <b id="credits">0</b></div></div></div><div id="nitroWrap"><div id="nitro"></div></div><div id="toast"></div>
-<div id="menu"><div id="panel"><div class="eyebrow">NEXT GENERATION ARCADE RACING</div><h1>ECHO<br>SHIFT</h1><p id="description">Steig ein. Zünde Nitro. Beherrsche die Neon-Nacht.<br>Ein neues Rennkapitel beginnt.</p><div id="garage"><button class="carpick" data-car="0">VOLT GT · CYAN</button><button class="carpick" data-car="1">PHANTOM R · MAGENTA</button><button class="carpick" data-car="2">SOLAR X · GOLD</button></div><p id="carInfo">VOLLTUNING · HYPERSPORT · AWD</p><button id="start">RENNEN STARTEN</button><div><button id="garageBtn">GARAGE</button><button id="careerBtn">KARRIERE</button><button id="updateBtn">UPDATE PRÜFEN</button><p id="updateStatus" aria-live="polite">VERSION 2.0.0</p></div></div></div>
+<div id="menu"><div id="panel"><div class="eyebrow">NEXT GENERATION ARCADE RACING</div><h1>ECHO<br>SHIFT</h1><p id="description">Steig ein. Zünde Nitro. Beherrsche die Neon-Nacht.<br>Ein neues Rennkapitel beginnt.</p><div id="garage"></div><p id="carInfo">VOLLTUNING · HYPERSPORT · AWD</p><button id="upgradeBtn">UPGRADE KAUFEN · 250 CREDITS</button><button id="start">RENNEN STARTEN</button><div><button id="garageBtn">GARAGE</button><button id="careerBtn">KARRIERE</button><button id="updateBtn">UPDATE PRÜFEN</button><p id="updateStatus" aria-live="polite">VERSION 2.0.0</p></div></div></div>
 <div id="controls"><div><button data-a="left">◀</button><button data-a="right">▶</button></div><div><button data-a="drift">DRIFT</button><button data-a="boost" class="boost">NITRO ⚡</button></div></div>
 <script>
 (()=>{'use strict';
@@ -50,35 +50,49 @@ function start(){mode='race';running=true;paused=false;distance=0;elapsed=0;spee
 function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;t+=dt;update(dt);if(mode!=='menu'&&mode!=='finish'&&paused){}scene(dt);requestAnimationFrame(frame)}
 document.getElementById('start').onclick=start;document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{car=+b.dataset.car;document.getElementById('carInfo').textContent=['VOLLTUNING · HYPERSPORT · AWD','TRACK EDITION · TWIN TURBO','ELECTRIC HYPER GT · LAUNCH'][car]+' · '+credits+' CREDITS';document.querySelectorAll('[data-car]').forEach(x=>x.style.borderColor=+x.dataset.car===car?'#00eaff':'#335277')});
 const carSpecs=[
- ['VORTEX GT','HYPERSPORT · AWD','320 KM/H','NITRO 340 KM/H','BALANCED'],
- ['PHANTOM R','TRACK HYPERCAR · AWD','338 KM/H','NITRO 358 KM/H','HANDLING +'],
- ['SOLAR X','ELECTRIC HYPER GT','315 KM/H','NITRO 350 KM/H','NITRO +'],
- ['ELECTRA GT','ELECTRIC GRAND TOURER','305 KM/H','NITRO 345 KM/H','ACCELERATION +'],
- ['V12 AURORA','V12 GRAND TOURER','330 KM/H','NITRO 352 KM/H','TOP SPEED +'],
- ['TRACK RS','CIRCUIT SPECIAL · AWD','342 KM/H','NITRO 365 KM/H','HANDLING ++'],
- ['VIPER V8','AMERICAN V8 · RWD','325 KM/H','NITRO 348 KM/H','POWER +'],
- ['NOVA S','LUXURY SUPER SALOON','310 KM/H','NITRO 342 KM/H','STABILITY +'],
- ['TITAN SUV','PERFORMANCE SUV · AWD','285 KM/H','NITRO 325 KM/H','DURABILITY +']
+ ['VORTEX GT','HYPERSPORT · AWD','320 KM/H','NITRO 340 KM/H','BALANCED',0],
+ ['PHANTOM R','TRACK HYPERCAR · AWD','338 KM/H','NITRO 358 KM/H','HANDLING +',500],
+ ['SOLAR X','ELECTRIC HYPER GT','315 KM/H','NITRO 350 KM/H','NITRO +',650],
+ ['ELECTRA GT','ELECTRIC GRAND TOURER','305 KM/H','NITRO 345 KM/H','ACCELERATION +',800],
+ ['V12 AURORA','V12 GRAND TOURER','330 KM/H','NITRO 352 KM/H','TOP SPEED +',1000],
+ ['TRACK RS','CIRCUIT SPECIAL · AWD','342 KM/H','NITRO 365 KM/H','HANDLING ++',1300],
+ ['VIPER V8','AMERICAN V8 · RWD','325 KM/H','NITRO 348 KM/H','POWER +',1500],
+ ['NOVA S','LUXURY SUPER SALOON','310 KM/H','NITRO 342 KM/H','STABILITY +',1800],
+ ['TITAN SUV','PERFORMANCE SUV · AWD','285 KM/H','NITRO 325 KM/H','DURABILITY +',2200]
 ];
 let garageOpen=false;
+let unlocked=JSON.parse(localStorage.echoUnlocked||'[true]');
+let upgrades=JSON.parse(localStorage.echoUpgrades||'{}');
+function saveGarage(){localStorage.echoUnlocked=JSON.stringify(unlocked);localStorage.echoUpgrades=JSON.stringify(upgrades);localStorage.echoCredits=credits;}
+function drawGarage(){
+ const root=document.getElementById('garage');root.innerHTML='';
+ carSpecs.forEach((s,i)=>{const b=document.createElement('button');b.className='carpick';b.dataset.car=i;
+ b.textContent=(unlocked[i]?'✓ ':'🔒 ')+(String(i+1).padStart(2,'0')+' '+s[0]+' · '+(s[5]||'FREI')+' CR');
+ b.style.borderColor=i===car?'#00eaff':'#335277';b.style.boxShadow=i===car?'0 0 16px #00dfff88':'';
+ b.onclick=()=>{if(!unlocked[i]){if(credits<s[5]){toast('NOCH '+(s[5]-credits)+' CREDITS BENÖTIGT');return;}credits-=s[5];unlocked[i]=true;saveGarage();toast(s[0]+' FREIGESCHALTET');}
+ car=i;refreshGarage();};root.appendChild(b);});
+}
 function refreshGarage(){
- const s=carSpecs[car]||carSpecs[0];
+ const s=carSpecs[car]||carSpecs[0],level=upgrades[car]||0;
  document.getElementById('description').innerHTML=garageOpen
-  ? '<b>SUPERCAR SHOWROOM</b><br>Wähle eines von 9 vollwertigen 3D-Fahrzeugen. Jedes Modell wird direkt im Showroom angezeigt.'
+  ? '<b>SUPERCAR SHOWROOM</b><br>9 Fahrzeuge · Freischalten mit Credits · Leistung verbessern.'
   : 'Steig ein. Zünde Nitro. Beherrsche die Neon-Nacht.<br>3 km Sprint · 4 Fahrer · dynamischer Verkehr.';
- document.getElementById('carInfo').innerHTML='<b>'+s[0]+'</b> · '+s[1]+'<br>V-MAX '+s[2]+' · '+s[3]+' · '+s[4]+'<br>KONTO: '+credits+' CREDITS';
+ document.getElementById('carInfo').innerHTML='<b>'+s[0]+'</b> · '+s[1]+'<br>V-MAX '+s[2]+' · '+s[3]+' · '+s[4]+'<br>UPGRADE-STUFE '+level+'/5 · KONTO: '+credits+' CREDITS';
  document.getElementById('garageBtn').textContent=garageOpen?'ZURÜCK':'SHOWROOM · 9 FAHRZEUGE';
  document.getElementById('careerBtn').style.display=garageOpen?'none':'';
  document.getElementById('start').style.display=garageOpen?'none':'';
- document.getElementById('garage').style.display='flex';
- document.querySelectorAll('.carpick').forEach((b,i)=>{b.style.borderColor=i===car?'#00eaff':'#335277';b.style.boxShadow=i===car?'0 0 16px #00dfff88':'';});
+ document.getElementById('garage').style.display=garageOpen?'grid':'none';
+ document.getElementById('upgradeBtn').style.display=garageOpen?'inline-block':'none';
+ document.getElementById('upgradeBtn').textContent=level>=5?'MAXIMUM ERREICHT':'UPGRADE STUFE '+(level+1)+' · '+(250*(level+1))+' CREDITS';
+ drawGarage();
 }
+document.getElementById('upgradeBtn').onclick=()=>{const level=upgrades[car]||0,cost=250*(level+1);if(level>=5){toast('MAXIMALE LEISTUNG ERREICHT');return;}if(credits<cost){toast('NOCH '+(cost-credits)+' CREDITS BENÖTIGT');return;}credits-=cost;upgrades[car]=level+1;saveGarage();refreshGarage();toast('UPGRADE ERFOLGREICH · STUFE '+(level+1));};
 document.getElementById('garageBtn').onclick=()=>{garageOpen=!garageOpen;refreshGarage();if(garageOpen)toast('SHOWROOM · '+carSpecs[car][0]);};document.getElementById('careerBtn').onclick=()=>{document.getElementById('description').innerHTML='KARRIERE · NEON SPRINT<br>Gewinne Rennen, sammle Credits und dominiere die Rangliste.';toast('KARRIERE FREIGESCHALTET')};
 const APP_VERSION='2.0.0';document.getElementById('updateBtn').onclick=async()=>{const status=document.getElementById('updateStatus');const btn=document.getElementById('updateBtn');btn.disabled=true;status.textContent='SUCHE NACH UPDATES …';try{const res=await fetch('https://api.github.com/repos/rockyrambo1919-sys/ECHO-SHIFT/releases/latest',{headers:{Accept:'application/vnd.github+json'}});if(res.status===404){status.textContent='DU HAST DIE AKTUELLE VERSION';return;}if(!res.ok)throw new Error('HTTP '+res.status);const release=await res.json();const latest=String(release.tag_name||'').replace(/^v/,'');const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0);}return 0;};if(latest&&cmp(latest,APP_VERSION)>0){status.textContent='UPDATE '+latest+' VERFÜGBAR';const apk=(release.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));const target=apk?.browser_download_url||release.html_url;if(confirm('Neue Version '+latest+' verfügbar. Download öffnen?'))window.open(target,'_blank');}else status.textContent='DU HAST DIE AKTUELLE VERSION';}catch(e){status.textContent='UPDATE-CHECK NICHT VERFÜGBAR';}finally{btn.disabled=false;}};
 document.getElementById('pause').onclick=()=>{if(!running)return;paused=!paused;document.getElementById('pause').textContent=paused?'▶ WEITER':'Ⅱ PAUSE';if(paused)toast('PAUSE')};
 let keys={};addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','Shift'].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key==='ArrowLeft'||e.key==='a')steer=-2.3;if(e.key==='ArrowRight'||e.key==='d')steer=2.3;if(e.key==='Shift'||e.key===' ')boosting=true;if(e.key==='ArrowDown')drifting=true});addEventListener('keyup',e=>{keys[e.key]=false;if(e.key==='ArrowLeft'||e.key==='a'||e.key==='ArrowRight'||e.key==='d')steer=0;if(e.key==='Shift'||e.key===' ')boosting=false;if(e.key==='ArrowDown')drifting=false});
 document.querySelectorAll('[data-a]').forEach(b=>{let a=b.dataset.a;b.addEventListener('pointerdown',e=>{e.preventDefault();if(a==='left')steer=-2.3;if(a==='right')steer=2.3;if(a==='boost')boosting=true;if(a==='drift'){drifting=true;toast('DRIFT!')}});for(let ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{if(a==='left'||a==='right')steer=0;if(a==='boost')boosting=false;if(a==='drift')drifting=false})});
 let sx=0;addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>25)steer=dx<0?-2.3:2.3;setTimeout(()=>steer=0,220)},{passive:true});
-showMenu('menu');requestAnimationFrame(frame);
+refreshGarage();showMenu('menu');requestAnimationFrame(frame);
 })();
 </script><script type="module" src="./race3d.bundle.js"></script></body></html>
