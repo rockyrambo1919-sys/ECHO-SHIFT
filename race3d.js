@@ -21,6 +21,9 @@ for(const x of [-7.35,7.35]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.09
 for(let z=8;z>-290;z-=9){const d=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,3.8),M(0x9bc7e8,.1,.4,0x1b3555));d.position.set(0,-.045,z);scene.add(d);}
 for(const side of [-1,1])for(let i=0;i<34;i++){const h=5+(i*17%18),w=2.2+(i*7%3),z=-i*8-5,x=side*(11+w/2);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,3.4),M(i%3===0?0x192947:0x101b32,.25,.7));b.position.set(x,h/2-.1,z);b.castShadow=true;scene.add(b);for(let y=1;y<h-.5;y+=1.35)for(let j=0;j<2;j++){const win=new THREE.Mesh(new THREE.PlaneGeometry(.34,.55),M(i%2?0x079bb6:0x9b28ba,.1,.35,i%2?0x006a83:0x5b126c));win.position.set(x-side*(w/2+.012),y,z-1.72+j*1.35);scene.add(win);}}
 const platform=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,.18,64),M(0x111d35,.55,.3));platform.position.y=-.04;platform.receiveShadow=true;scene.add(platform);
+const showroomFloor=new THREE.Mesh(new THREE.PlaneGeometry(34,28),M(0x080d1b,.68,.24));showroomFloor.rotation.x=-Math.PI/2;showroomFloor.position.set(0,-.17,1);showroomFloor.receiveShadow=true;scene.add(showroomFloor);
+for(let i=0;i<7;i++){const strip=new THREE.Mesh(new THREE.BoxGeometry(28,.018,.035),M(i%2?0x8b2cff:0x00dfff,.25,.25,i%2?0x5812a8:0x007eaa));strip.position.set(0,-.145,-8+i*3);scene.add(strip);}
+const showroomGlow=new THREE.PointLight(0x00bfff,52,30);showroomGlow.position.set(0,6,5);scene.add(showroomGlow);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(4.15,.035,8,96),M(0x00dfff,.3,.25,0x00b8e6));ring.rotation.x=Math.PI/2;ring.position.y=.07;scene.add(ring);
 
 const names=['VORTEX GT','PHANTOM R','SOLAR X','ELECTRA GT','V12 AURORA','TRACK RS','VIPER V8','NOVA S','TITAN SUV'];
@@ -42,10 +45,33 @@ function makeFallback(index){
  add(new THREE.BoxGeometry(1.72,.1,.38),darkPaint,0,.52,-1.7);
  // Wheel arches and four detailed wheels.
  for(const x of [-.92,.92])for(const z of [-1.35,1.35]){const tire=add(tireGeo,rubber,x,.48,z);tire.rotation.z=Math.PI/2;const hub=add(wheelGeo,rim,x,.48,z);hub.rotation.z=Math.PI/2;const cap=add(new THREE.CylinderGeometry(.12,.12,.305,16),M(0x152536,.9,.2),x,.48,z);cap.rotation.z=Math.PI/2;for(let k=0;k<5;k++){const spoke=add(new THREE.BoxGeometry(.045,.035,.28),light,x,.48,z);spoke.rotation.y=k*Math.PI/5;}}
- // Aero details, lights and side skirts.
- add(new THREE.BoxGeometry(1.9,.09,.13),M(0x111722,.5,.3),0,.28,-2.05);
- add(new THREE.BoxGeometry(1.72,.12,.1),M(0x111722,.5,.3),0,.28,2.02);
- for(const x of [-.57,.57]){add(new THREE.BoxGeometry(.27,.09,.055),light,x,.43,-2.27);add(new THREE.BoxGeometry(.34,.09,.055),tail,x,.44,2.23);add(new THREE.BoxGeometry(.12,.13,2.4),darkPaint,x*.95,.31,0);}
+ // Premium aero package: carbon splitters, sculpted sills, vents and raised GT wing.
+ const carbon=M(0x080d16,.72,.28),trim=M(0x172536,.82,.22),vent=M(0x02060d,.18,.55);
+ add(new THREE.BoxGeometry(2.02,.085,.22),carbon,0,.255,-2.12);
+ add(new THREE.BoxGeometry(1.86,.11,.2),carbon,0,.25,2.08);
+ for(const x of [-.91,.91]){
+  add(new THREE.BoxGeometry(.16,.16,2.65),carbon,x,.29,-.02);
+  add(new THREE.BoxGeometry(.22,.08,.56),trim,x,.48,-.9);
+  add(new THREE.BoxGeometry(.2,.07,.5),vent,x,.47,.72);
+  // Side mirrors and aerodynamic end plates.
+  const mirror=add(new THREE.BoxGeometry(.25,.11,.2),darkPaint,x*1.22,.78,-.62);
+  mirror.rotation.z=x<0?-.12:.12;
+  add(new THREE.BoxGeometry(.08,.38,.12),carbon,x*1.03,.86,1.58);
+ }
+ // Rear wing with two supports and a broad carbon blade.
+ for(const x of [-.62,.62])add(new THREE.BoxGeometry(.075,.48,.1),carbon,x,.82,1.78);
+ const wing=add(new THREE.BoxGeometry(2.18,.105,.38),darkPaint,0,1.08,1.82);wing.rotation.x=-.06;
+ add(new THREE.BoxGeometry(1.2,.045,.36),vent,0,.54,-.58);
+ for(let k=0;k<5;k++)add(new THREE.BoxGeometry(.045,.025,.32),trim,-.42+k*.21,.565,-.58);
+ // Distinct front/rear light bars and diffuser fins.
+ add(new THREE.BoxGeometry(1.18,.055,.045),light,0,.47,-2.285);
+ add(new THREE.BoxGeometry(1.36,.06,.05),tail,0,.46,2.255);
+ for(let k=-2;k<=2;k++)add(new THREE.BoxGeometry(.055,.16,.28),carbon,k*.29,.28,2.12);
+ // Metallic wheel-arch accents and brake-disc faces.
+ for(const x of [-.92,.92])for(const z of [-1.35,1.35]){
+  const disc=add(new THREE.CylinderGeometry(.29,.29,.035,24),M(0x46586b,.8,.32),x,.48,z);
+  disc.rotation.z=Math.PI/2;
+ }
  return root;
 }
 async function getCar(i){
